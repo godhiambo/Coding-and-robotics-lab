@@ -70,7 +70,7 @@ P({id:"scoop",cat:"Actuators",name:"Floating scoop net",spec:"Lowered to collect
 var CHASSIS={
  compact:{id:"compact",name:"Compact 2WD",desc:"Small and quick. 6 deck pads. Fits tight spaces.",R:6,vmax:45,acc:110,pads:6,motorMA:400,wheels:2},
  standard:{id:"standard",name:"Standard 2WD",desc:"Balanced. 8 deck pads.",R:7,vmax:40,acc:100,pads:8,motorMA:500,wheels:2},
- boat:{id:"boat",name:"Floating catamaran",desc:"Two hulls and two water thrusters. 8 deck pads. Floats on a lake.",R:8,vmax:30,acc:60,pads:8,motorMA:500,wheels:2},
+ boat:{id:"boat",name:"Floating catamaran",desc:"Two hulls and two water thrusters. 8 deck pads. Floats on a lake.",R:8,vmax:40,acc:80,pads:8,motorMA:500,wheels:2},
  heavy:{id:"heavy",name:"Heavy 4WD rover",desc:"Bigger and slower, 10 deck pads. Four motors draw 1400 mA: needs a strong driver.",R:9,vmax:30,acc:70,pads:10,motorMA:1400,wheels:4}
 };
 var MT={ctl:["ctl"],batt:["batt"],drv:["drv"],axle:["axle"],axleEnc:["axleEnc"],dist:["front","sideL","sideR"],line:["floorL","floorR"],colour:["floorC","floorL","floorR"],bumper:["bumper"],probe:["probe"],cam:["camTop"],tool:["tool"]};

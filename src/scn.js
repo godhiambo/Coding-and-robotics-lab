@@ -70,12 +70,12 @@ register(wasteDef({id:"wastetype",name:"25 Recycling Centre",
  win:"Recycling rate: 100%."}));
 
 // ============================ 3: floating lake clean-up ============================
-register({id:"lake",name:"26 Lake Clean-up",floor:"lake",chassis:"boat",walls:[[272,0,28,200]],wallH:6,start:{x:30,y:100,a:0},dur:180,
+register({id:"lake",name:"26 Lake Clean-up",floor:"lake",chassis:"boat",walls:[[272,0,28,200]],wallH:6,start:{x:30,y:100,a:0},dur:360,
  mission:"Lake Victoria is full of rubbish! Drive the <b>floating robot</b>, scoop up plastic, cans and other waste, and unload each item into the matching <b>labelled bin at the shore</b> (right side).",
- hint:"Hint: Scoop down → drive into an item to collect it (the hold carries 3) → drive to the shore → Drop in bin. The camera tells you what each item is.",
+ hint:"Hint: Scoop down → drive into an item to collect it (the hold carries 3) → drive to the shore → Drop in bin. The camera tells you what each item is, and the hold sensor tells you which bin the next item belongs in.",
  kit:["esp32","bank","l298n","gear","us@front","camera","scoop","buzzer"],
  actions:[{id:"scoop_down",label:"Scoop down",need:"scoop",tip:"Lower the net: items ahead are collected"},{id:"scoop_up",label:"Scoop up",need:"scoop"},{id:"drop_bin",label:"Drop top item in bin",need:"scoop",tip:"At the shore: unload the last item into the bin in front"}],
- sensors:[{id:"item_type",label:"Item ahead is",type:"enum",opts:["plastic","metal","other","none"],need:"camera"},{id:"item_dist",label:"Item ahead closer than",unit:"cm",type:"num",need:"us"},{id:"hold",label:"Items in hold >",unit:"",type:"num",gt:true}],
+ sensors:[{id:"item_type",label:"Item ahead is",type:"enum",opts:["plastic","metal","other","none"],need:"camera"},{id:"item_dist",label:"Item ahead closer than",unit:"cm",type:"num",need:"us"},{id:"hold",label:"Items in hold >",unit:"",type:"num",gt:true},{id:"top_type",label:"Top item in hold is",type:"enum",opts:["plastic","metal","other","none"]}],
  init:function(S){S.t=0;S.scoop=false;S.hold=[];S.sorted=0;S.bins=[{id:"plastic",label:"PLASTIC",accepts:["plastic"],r:[274,12,24,52]},{id:"metal",label:"METAL",accepts:["metal"],r:[274,74,24,52]},{id:"other",label:"OTHER",accepts:["other"],r:[274,136,24,52]}];
   var kinds={plastic:["plastic bottle","plastic bag","plastic bottle"],metal:["tin can","tin can"],other:["old sandal","tyre"]},ty=shuffle(["plastic","plastic","plastic","metal","metal","other","other"]);
   S.items=ty.map(function(t,i){return {id:i,type:t,kind:pick(kinds[t]),x:R(80,205),y:R(25,175),hold:false,bin:null,vx:R(-1,1),vy:R(-1,1),rot:R(0,6)};});
@@ -94,7 +94,7 @@ register({id:"lake",name:"26 Lake Clean-up",floor:"lake",chassis:"boat",walls:[[
  sense:function(S,id){var st=api.st();
   if(id==="item_type"){var f=nearestAhead(st,S.items,70,30);return f?f.type:"none";}
   if(id==="item_dist"){var f2=nearestAhead(st,S.items,150,22);return f2?Math.round(Math.max(0,D(st.robot.x,st.robot.y,f2.x,f2.y)-8)):150;}
-  if(id==="hold")return S.hold.length;return 0;},
+  if(id==="top_type")return S.hold.length?S.hold[S.hold.length-1].type:"none";if(id==="hold")return S.hold.length;return 0;},
  check:function(S){if(S.bad)return {win:false,msg:"Wrong bin: a "+S.bad.item.kind+" ("+S.bad.item.type+") went into the "+S.bad.bin.label+" bin."};
   if(S.sorted>=S.total)return {win:true,msg:"★ The lake is clean! All "+S.total+" items are in the right bins."};if(S.t>=this.dur)return {win:false,msg:"Time is up: "+S.sorted+" of "+S.total+" items recovered."};return null;},
  end:function(S){return S.sorted>=S.total?{win:true,msg:"★ The lake is clean!"}:{win:false,msg:"The program ended with "+(S.total-S.sorted)+" item(s) still in the lake or in the hold."};},
