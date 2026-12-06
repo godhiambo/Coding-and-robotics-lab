@@ -50,7 +50,7 @@ function mount(){
   function strip(t){t=String(t||"").replace(/\\n/g,"\n").trim();var m=/```(?:html|javascript|js)?\s*([\s\S]*?)```/i.exec(t);if(m)t=m[1].trim();return t+"\n";}
   function milaCall(prompt){
     if(!/^https?:$/.test(location.protocol))return Promise.reject(new Error("Mila works on the live website, not in a saved copy of the page"));
-    return fetch("/api/mila",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:prompt,lt:(window.MM_lt?window.MM_lt():""),ac:(window.MM_access?MM_access.code():"")})}).then(function(r){
+    return fetch("/api/mila",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:prompt,lt:(window.MM_lt?window.MM_lt():""),ac:(window.MM_access?MM_access.code():""),tc:(window.MM_teacher?MM_teacher().tc||"":""),tk:(window.MM_teacher?MM_teacher().tk||"":"")})}).then(function(r){
       return r.json().catch(function(){return {};}).then(function(j){if(!r.ok||j.error){var er=new Error(j.error||("Mila server error "+r.status));er.code=r.status;er.upgrade=!!j.upgrade;throw er;}return j;});});}
   function closest(req){var t=req.toLowerCase();return /click|tap|target|aim/.test(t)?"click":/dodge|avoid|fall|arrow|move|catch/.test(t)?"dodge":"web";}
   function fail(e,req){busy=false;$("sbxAskGo").disabled=false;$("sbxExplain").disabled=false;

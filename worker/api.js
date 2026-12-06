@@ -51,7 +51,8 @@ async function accessUntil(db, code) { // returns the expiry time if the code is
   const r = await db.prepare("SELECT until FROM access WHERE code=?").bind(c).first();
   return r && +r.until > Date.now() ? +r.until : 0;
 }
-async function paidStatus(db, ac, lt) { // who is paid? a class plan (via the learner's token) or a personal code
+async function paidStatus(db, ac, lt, tc, tk) { // who is paid? a class plan (via the learner's token or the teacher's class key) or a personal code
+  if (tc && tk) { const c = await teacher(db, { code: tc, key: tk }); if (c) { const pl = planOf(c); if (pl.effective !== "free") return { paid: true, via: "class", until: pl.until || 0, classId: c.id }; } }
   if (lt) {
     const l = await db.prepare("SELECT * FROM learners WHERE tok_hash=? AND removed=0").bind(await sha(lt)).first();
     if (l) { const c = await db.prepare("SELECT * FROM classes WHERE id=?").bind(l.class_id).first(); if (c) { const pl = planOf(c); if (pl.effective !== "free") return { paid: true, via: "class", until: pl.until || 0, learnerId: l.id, classId: c.id }; } }
@@ -298,7 +299,7 @@ R["pay/pstatus"] = async (db, b, env) => {
   return J({ status: p.status, code: p.status === "paid" ? p.note || "" : "", note: p.status === "paid" ? "" : p.note || "" });
 };
 R["access/status"] = async (db, b) => {
-  const st = await paidStatus(db, b.ac, String(b.lt || ""));
+  const st = await paidStatus(db, b.ac, String(b.lt || ""), str(b.tc, 20), str(b.tk, 40));
   return J({ paid: st.paid, via: st.via, until: st.until });
 };
 R["admin/access"] = async (db, b, env) => { // mint a Plus code for a sponsor, a scholarship or a refund
@@ -603,7 +604,7 @@ export async function milaAllowed(env, lt) {
 // Optional vars: MILA_DAY_LEARNER, MILA_DAY_CLASS_FREE, MILA_DAY_CLASS_PAID, MILA_DAY_IP, MILA_DAY_ALL, MILA_MIN_LEARNER, MILA_MIN_IP.
 let qready = false;
 const nEnv = (v, d) => (+v >= 1 ? Math.round(+v) : d);
-export async function milaQuota(env, request, lt, ac) {
+export async function milaQuota(env, request, lt, ac, tc, tk) {
   if (!env.DB) return null;
   try {
     const db = env.DB;
@@ -614,7 +615,7 @@ export async function milaQuota(env, request, lt, ac) {
     let l = null, c = null;
     if (lt) { l = await db.prepare("SELECT * FROM learners WHERE tok_hash=? AND removed=0").bind(await sha(lt)).first(); if (l) c = await db.prepare("SELECT * FROM classes WHERE id=?").bind(l.class_id).first(); }
     const checks = [], MSG_MIN = "Mila needs a short rest. Try again in a minute.";
-    const ps = await paidStatus(db, ac, lt), FREE_N = nEnv(env.MILA_FREE_DAY, 3);
+    const ps = await paidStatus(db, ac, lt, tc, tk), FREE_N = nEnv(env.MILA_FREE_DAY, 3);
     if (!ps.paid) { // free users get a small taste of Mila each day; Plus or a school plan unlocks the rest
       const fk = l ? "fl:" + l.id : "fi:" + ip;
       const fr = await db.prepare("INSERT INTO mila_use(k,p,n) VALUES(?,?,1) ON CONFLICT(k,p) DO UPDATE SET n=n+1 RETURNING n").bind(fk, day).first();
