@@ -257,7 +257,7 @@ renderClub();
      if(!r.errors.length&&r.prog.length){show(py,exp,r);return done();}
      if(tries++<1){say("Mila is polishing the program…","ok");return go({req:req,err:r.errors.length?errText(r):"The program had no commands.",prev:py});}
      window.MM_py.setCode(py);$("vibeRes").style.display="none";say("Mila's program still has a problem: "+(r.errors[0]?"line "+r.errors[0].line+": "+r.errors[0].msg:"empty")+". Try rewording your idea. Her draft is in the Python editor.","err");done();
-    }).catch(function(e){var c=e&&e.code;if(c==="not_granted")return localFallback("permission was not given");if(c==="rate_limited"){say("Mila needs a short rest. Try again in a minute.","err");return done();}localFallback((e&&e.message)||"AI error");});}
+    }).catch(function(e){var c=e&&e.code;if(c==="not_granted")return localFallback("permission was not given");if(c==="rate_limited"){say((e&&e.message)||"Mila needs a short rest. Try again in a minute.","err");return done();}localFallback((e&&e.message)||"AI error");});}
    go({req:req});
   }).catch(function(){localFallback("AI is not available");});}
  $("vibeGo").onclick=ask;
