@@ -13,7 +13,7 @@ export async function onRequestPost({ request, env }) {
     headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { maxOutputTokens: 1200, temperature: 0.4, responseMimeType: "application/json" },
+      generationConfig: { maxOutputTokens: 3000, temperature: 0.4, responseMimeType: "application/json" },
     }),
   });
   if (!r.ok) return J({ error: r.status === 429 ? "Mila needs a short rest." : "Mila could not think just now (" + r.status + ")." }, r.status === 429 ? 429 : 502);
