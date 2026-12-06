@@ -70,7 +70,7 @@ register(wasteDef({id:"wastetype",name:"25 Recycling Centre",
  win:"Recycling rate: 100%."}));
 
 // ============================ 3: floating lake clean-up ============================
-register({id:"lake",name:"26 Lake Clean-up",floor:"lake",chassis:"boat",walls:[[272,0,28,200]],wallH:6,start:{x:30,y:100,a:0},dur:360,
+register({id:"lake",name:"26 Lake Clean-up",floor:"lake",chassis:"boat",walls:[[272,0,28,200]],wallH:6,start:{x:30,y:100,a:0},dur:480,
  mission:"Lake Victoria is full of rubbish! Drive the <b>floating robot</b>, scoop up plastic, cans and other waste, and unload each item into the matching <b>labelled bin at the shore</b> (right side).",
  hint:"Hint: Scoop down → drive into an item to collect it (the hold carries 3) → drive to the shore → Drop in bin. The camera tells you what each item is, and the hold sensor tells you which bin the next item belongs in.",
  kit:["esp32","bank","l298n","gear","us@front","camera","scoop","buzzer"],
@@ -80,7 +80,7 @@ register({id:"lake",name:"26 Lake Clean-up",floor:"lake",chassis:"boat",walls:[[
   var kinds={plastic:["plastic bottle","plastic bag","plastic bottle"],metal:["tin can","tin can"],other:["old sandal","tyre"]},ty=shuffle(["plastic","plastic","plastic","metal","metal","other","other"]);
   S.items=ty.map(function(t,i){return {id:i,type:t,kind:pick(kinds[t]),x:R(80,205),y:R(25,175),hold:false,bin:null,vx:R(-1,1),vy:R(-1,1),rot:R(0,6)};});
   for(var i=0;i<S.items.length;i++)for(var j=0;j<i;j++)if(D(S.items[i].x,S.items[i].y,S.items[j].x,S.items[j].y)<22)S.items[i].y=Math.min(175,S.items[i].y+26);
-  S.total=S.items.length;S.cur={x:2.4,y:1.2};},
+  S.total=S.items.length;S.cur={x:1.0,y:0.2};},
  step:function(S,dt){var st=api.st();S.t+=dt;
   var cx=Math.cos(S.t*.3)*0.8+S.cur.x,cy=Math.sin(S.t*.23)*1.0+S.cur.y;
   if(st.status==="run"){var nx=st.robot.x+cx*dt*0.6,ny=st.robot.y+cy*dt*0.6;if(!api.hitsWall(nx,ny)){st.robot.x=nx;st.robot.y=ny;}}
