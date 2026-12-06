@@ -524,6 +524,45 @@ export async function milaAllowed(env, lt) {
 }
 
 
+// ---------- Mila usage caps (protects the Gemini bill) ----------
+// Counters live in D1 table mila_use(k, p, n). Learners in a class are counted per learner and per class, so many learners behind one
+// school connection never block each other; people outside a class are counted per connection. A global daily ceiling is the last resort.
+// Optional vars: MILA_DAY_LEARNER, MILA_DAY_CLASS_FREE, MILA_DAY_CLASS_PAID, MILA_DAY_IP, MILA_DAY_ALL, MILA_MIN_LEARNER, MILA_MIN_IP.
+let qready = false;
+const nEnv = (v, d) => (+v >= 1 ? Math.round(+v) : d);
+export async function milaQuota(env, request, lt) {
+  if (!env.DB) return null;
+  try {
+    const db = env.DB;
+    if (!qready) { await db.prepare("CREATE TABLE IF NOT EXISTS mila_use(k TEXT, p TEXT, n INTEGER, PRIMARY KEY(k,p))").run(); qready = true; }
+    await init(db);
+    const now = Date.now(), day = "d" + new Date(now + 3 * 3600000).toISOString().slice(0, 10), min = "m" + Math.floor(now / 60000);
+    const ip = String(request.headers.get("cf-connecting-ip") || "unknown").slice(0, 60);
+    let l = null, c = null;
+    if (lt) { l = await db.prepare("SELECT * FROM learners WHERE tok_hash=? AND removed=0").bind(await sha(lt)).first(); if (l) c = await db.prepare("SELECT * FROM classes WHERE id=?").bind(l.class_id).first(); }
+    const checks = [], MSG_MIN = "Mila needs a short rest. Try again in a minute.";
+    if (l && c) {
+      const paid = planOf(c).effective !== "free";
+      checks.push(["lm:" + l.id, min, nEnv(env.MILA_MIN_LEARNER, 6), MSG_MIN, "minute"]);
+      checks.push(["ld:" + l.id, day, nEnv(env.MILA_DAY_LEARNER, 60), "You have used Mila's help for today. Come back tomorrow, or ask your teacher.", "day"]);
+      checks.push(["cd:" + c.id, day, paid ? nEnv(env.MILA_DAY_CLASS_PAID, 2000) : nEnv(env.MILA_DAY_CLASS_FREE, 200), "Your class has used Mila's help for today. Try again tomorrow.", "day"]);
+    } else {
+      checks.push(["im:" + ip, min, nEnv(env.MILA_MIN_IP, 8), MSG_MIN, "minute"]);
+      checks.push(["id:" + ip, day, nEnv(env.MILA_DAY_IP, 120), "Mila has reached today's limit on this connection. Try again tomorrow.", "day"]);
+    }
+    checks.push(["all", day, nEnv(env.MILA_DAY_ALL, 8000), "Mila is very busy today. Please try again tomorrow.", "day"]);
+    for (const [k, p, max, msg, kind] of checks) {
+      const r = await db.prepare("INSERT INTO mila_use(k,p,n) VALUES(?,?,1) ON CONFLICT(k,p) DO UPDATE SET n=n+1 RETURNING n").bind(k, p).first();
+      if (r && +r.n > max) return { error: msg, limit: kind };
+    }
+    if (Math.random() < 0.02) { // tidy old counters now and then
+      await db.prepare("DELETE FROM mila_use WHERE p LIKE 'm%' AND CAST(substr(p,2) AS INTEGER) < ?").bind(Math.floor(now / 60000) - 5).run();
+      await db.prepare("DELETE FROM mila_use WHERE p LIKE 'd%' AND p < ?").bind(day).run();
+    }
+    return null;
+  } catch (e) { return null; } // never block learners because the counters failed
+}
+
 // ---------- awards & certificates ----------
 // IDs look like MM-RBL-2026-00001. Each certificate stores a snapshot of the signatories at issue time,
 // so later profile changes never alter a certificate that has already been issued.
