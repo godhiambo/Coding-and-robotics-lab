@@ -24,10 +24,12 @@ function mount(){
   var opts=Object.keys(T).map(function(k){return "<option value=\""+k+"\">"+esc(T[k].name)+"</option>";}).join("");
   d.innerHTML="<h2>🌐 Web and game sandbox</h2><p class=\"sub\">Write HTML, CSS and JavaScript in the box and press Run. Your page runs in a safe frame that cannot reach the internet or the rest of this site. Pick an example to start.</p>"+
    "<div class=\"row\"><select id=\"sbxSel\">"+opts+"</select><button id=\"sbxRun\" class=\"p\">▶ Run</button><button id=\"sbxReset\">↺ Reset example</button></div>"+
-   "<textarea id=\"sbxCode\" rows=\"14\" spellcheck=\"false\" style=\"width:100%;font-family:monospace;font-size:13px;margin-top:8px\"></textarea>"+
+   "<div class=\"sbx-split\"><div class=\"sbx-ed\"><div class=\"sub\"><b>Code</b></div>"+
+   "<textarea id=\"sbxCode\" rows=\"14\" spellcheck=\"false\" style=\"width:100%;font-family:monospace;font-size:13px\"></textarea>"+
    "<div class=\"row2\"><button id=\"sbxSave\">💾 Save</button><button id=\"sbxCopy\">📋 Copy code</button></div>"+
-   "<iframe id=\"sbxFrame\" title=\"Sandbox output\" sandbox=\"allow-scripts\" style=\"width:100%;height:280px;border:1px solid #243049;border-radius:8px;margin-top:8px;background:#fff\"></iframe>"+
-   "<div class=\"sub\" style=\"margin-top:6px\"><b>Console</b></div><pre id=\"sbxOut\" style=\"min-height:48px;max-height:140px;overflow:auto;white-space:pre-wrap;margin:4px 0\"></pre><div id=\"sbxMsg\" class=\"sub\"></div>";
+   "</div><div class=\"sbx-out\"><div class=\"sub\"><b>Output</b></div><iframe id=\"sbxFrame\" title=\"Sandbox output\" sandbox=\"allow-scripts\"></iframe>"+
+   "<div class=\"sub\" style=\"margin-top:8px\"><b>Console</b></div><pre id=\"sbxOut\"></pre></div></div><div id=\"sbxMsg\" class=\"sub\"></div>";
+  var st=document.createElement("style");st.textContent=".sbx-split{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;align-items:flex-start}.sbx-ed{flex:1 1 340px;min-width:0}.sbx-out{flex:1 1 340px;min-width:0}#sbxFrame{width:100%;height:260px;border:1px solid #243049;border-radius:8px;background:#fff;margin-top:4px;display:block}#sbxOut{height:120px;box-sizing:border-box;overflow:auto;white-space:pre-wrap;margin:4px 0 0;padding:8px;background:#0b1220;border:1px solid #243049;border-radius:8px;font-size:12.5px;color:#cbd5e1}.sbx-ed .pyhl-box{margin-top:4px}";document.head.appendChild(st);
   host.appendChild(d);
   if(window.PYHL)PYHL.editor($("sbxCode"),PYHL.web);
   var saved=jget(KEY,null),cur=saved&&T[saved.k]?saved.k:"web";
