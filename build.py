@@ -34,6 +34,7 @@ t = t.replace('__LESSONS__', r('lessons.js') + r('lessons_extra.js') + r('lesson
 t = t.replace('__TRAIN__', r('train.js'))
 t = t.replace('__SANDBOX__', r('sandbox.js'))
 t = t.replace('__GAMEBLOCKS__', r('gameblocks.js'))
+t = t.replace('__MILASOL__', r('mila_solutions.js'))
 t = t.replace('__ROVSIM__', r('rovsim.js').replace('if(typeof module!=="undefined")module.exports=RovSim;', ''))
 t = t.replace('__ROVER__', r('rover.js'))
 t = t.replace('__EXTRAS__', r('extras.js').replace('__PYGLUE__', json.dumps(r('pyglue.py')).replace('</', '<\\/')))

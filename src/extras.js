@@ -214,8 +214,9 @@ renderClub();
   "- No functions, classes, variables, imports other than `import time`, print, lists or maths.\n"+
   "- Keep it short and readable, with a `#` comment on the key lines.\n"+
   "- If the request is impossible for this robot, write the closest safe program and say so in the explanation.\n\n"+
-  "Learner's request: \""+extra.req+"\"\n"+(extra.err?"\nYour previous program had these problems, fix them:\n"+extra.err+"\nPrevious program:\n"+extra.prev+"\n":"")+
+  refText()+"Learner's request: \""+extra.req+"\"\n"+(extra.err?"\nYour previous program had these problems, fix them:\n"+extra.err+"\nPrevious program:\n"+extra.prev+"\n":"")+
   "\nReturn ONLY JSON: {\"python\": \"<the program, with \\n for new lines>\", \"explain\": \"<2-3 short sentences in Mila's friendly voice: what the robot will do and one idea they just used (like a loop or an if)>\"}";}
+ function refText(){var s=(window.MILA_SOL||{})[lv().id];return s&&s.length<2600?"A tested working program for this mission is below. Use its distances and turn directions as a guide when the learner wants the mission solved (still follow their own request first):\n"+s+"\n":"";}
  function scnPrompt(){var m=C.scnMeta&&C.scnMeta();if(!m)return "";var s="- Mission commands (use exactly these names): "+m.actions.map(function(a){return 'mission.do("'+a.id+'"'+(a.p?", NUMBER":"")+")  # "+a.label;}).join(" ; ")+"\n";
   s+="- Mission sensor conditions (only these forms): "+m.sensors.map(function(x){return x.type==="bool"?'mission.sense("'+x.id+'")':x.type==="enum"?'mission.sense("'+x.id+'") == "'+x.opts[0]+'" (options: '+x.opts.join("/")+")":'mission.sense("'+x.id+'") '+(x.gt?">":"<")+" NUMBER";}).join(" ; ")+"\n";return s;}
  function errText(r){return r.errors.slice(0,4).map(function(e){return "Line "+e.line+": "+e.msg;}).join("\n");}
@@ -239,6 +240,9 @@ renderClub();
    else if(/wait|pause|sleep/.test(p))out.push("time.sleep("+num(p,1)+")");
    else if(/stop/.test(p)&&k==="wheeled")out.push("bot.stop()");});
   return out.length>2?out.join("\n")+"\n":null;}
+ var SOLVE=/\b(solve|solved|win|winning|complete|completed|finish|finished|pass|beat|do it all|whole mission|full mission|entire mission|do the (mission|challenge|level)|do this (mission|challenge|level)|the answer)\b/i;
+ function solveNote(){var n=lv().id==="homeeyes"?" First wire the sensors in the Build tab, because this mission only works with the circuit built.":"";return "I tested this plan on this mission and it works. Press Run, then read the code line by line and try changing one number to see what happens."+n;}
+ function solvePrompt(sol,req){return "You are Mila, a friendly robotics mentor for school learners in Kenya (ages 12-18). A learner asked you to solve a mission. A tested, working program is given below. Do NOT change it. Just explain it.\n\nMission: "+plain(lv().name+". "+lv().mission)+"\nLearner said: \""+String(req).slice(0,300)+"\"\n\nProgram:\n"+sol.slice(0,6000)+"\n\nReturn ONLY JSON: {\"explain\": \"<3 short sentences in Mila's friendly voice: what the robot does step by step, and one idea used (like a loop, an if, or a sensor). End by telling them to press Run.>\"}";}
  function ask(){if(busy)return;var req=$("vibeIn").value.trim();if(!req){say("Tell Mila what the robot should do first.","err");return;}
   busy=true;$("vibeGo").disabled=true;say("Mila is thinking…","ok");
   var tries=0;
@@ -246,7 +250,7 @@ renderClub();
   function localFallback(why){var py=offline(req);
    if(py){var r=PyX.compile(py);if(!r.errors.length){show(py,"I could not reach my AI brain ("+why+"), so I wrote this from simple keywords. Try short steps like 'forward 50, turn right 90'.",r);return done();}}
    $("vibeRes").style.display="none";say("Mila's AI is not available here ("+why+"). Try short steps like “forward 50, turn right 90, beep”.","err");done();}
-  function proxySample(){return {json:function(p){return fetch("/api/mila",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:p,lt:(window.MM_lt?window.MM_lt():"")})}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){if(!r.ok||j.error){var er=new Error(j.error||("Mila server error "+r.status));er.code=r.status===429?"rate_limited":"proxy";throw er;}return j;});});}};}
+  function proxySample(){return {json:function(p){return fetch("/api/mila",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:p,lt:(window.MM_lt?window.MM_lt():"")})}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){if(!r.ok||j.error){var er=new Error(j.error||("Mila server error "+r.status));er.code=r.status===429?"rate_limited":r.status===403?"blocked":"proxy";throw er;}return j;});});}};}
   function getSample(){return USE("sample").then(function(s){if(s)return s;return /^https?:$/.test(location.protocol)?proxySample():null;});}
   getSample().then(function(sample){
    if(!sample)return localFallback("AI is not enabled in this view");
@@ -257,7 +261,16 @@ renderClub();
      if(!r.errors.length&&r.prog.length){show(py,exp,r);return done();}
      if(tries++<1){say("Mila is polishing the program…","ok");return go({req:req,err:r.errors.length?errText(r):"The program had no commands.",prev:py});}
      window.MM_py.setCode(py);$("vibeRes").style.display="none";say("Mila's program still has a problem: "+(r.errors[0]?"line "+r.errors[0].line+": "+r.errors[0].msg:"empty")+". Try rewording your idea. Her draft is in the Python editor.","err");done();
-    }).catch(function(e){var c=e&&e.code;if(c==="not_granted")return localFallback("permission was not given");if(c==="rate_limited"){say((e&&e.message)||"Mila needs a short rest. Try again in a minute.","err");return done();}localFallback((e&&e.message)||"AI error");});}
+    }).catch(function(e){var c=e&&e.code;if(c==="not_granted")return localFallback("permission was not given");if(c==="rate_limited"){say((e&&e.message)||"Mila needs a short rest. Try again in a minute.","err");return done();}if(c==="blocked"){$("vibeRes").style.display="none";say((e&&e.message)||"Mila is switched off here.","err");return done();}localFallback((e&&e.message)||"AI error");});}
+   var sol=(window.MILA_SOL||{})[lv().id];
+   if(sol&&SOLVE.test(req)){var sr=PyX.compile(sol);
+    if(!sr.errors.length&&sr.prog.length){
+     sample.json(solvePrompt(sol,req),{modelTier:"default",cache:false}).then(function(v){
+      show(sol,String((v&&v.explain)||solveNote()),sr);done();
+     }).catch(function(e){var c=e&&e.code;
+      if(c==="rate_limited"||c==="blocked"){$("vibeRes").style.display="none";say((e&&e.message)||"Mila needs a short rest. Try again in a minute.","err");return done();}
+      show(sol,solveNote(),sr);done();});
+     return;}}
    go({req:req});
   }).catch(function(){localFallback("AI is not available");});}
  $("vibeGo").onclick=ask;
