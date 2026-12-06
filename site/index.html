@@ -339,7 +339,7 @@ body.comp #picker,body.comp #nextM,body.comp nav [data-tab=club]{display:none!im
     <span>Line L/R: <b id="sir">□ □</b></span><span>Soil: <b id="ss">--</b>%</span><span>Bumps: <b id="sb">0</b></span>
    </div>
    <div id="msg"></div><div id="scoreline" style="display:none"></div>
-   <div class="actions"><button class="p" id="run">▶ Run</button><button id="reset">↺ Reset</button></div>
+   <div class="actions"><button class="p" id="run">▶ Run</button><button id="reset">↺ Reset</button><button id="soundTest" title="Play a test beep">🔊 Test sound</button></div>
    <button id="nextM" class="p" style="display:none;width:100%;margin-top:8px">⭐ Next mission ▶</button>
    <div class="opts"><label>Speed <select id="spd" class="sm"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
    <label>Graphics <select id="quality" class="sm"><option value="hd">HD (best)</option><option value="high">High</option><option value="light">Light (slow phones)</option></select></label></div>
@@ -3297,8 +3297,18 @@ function setQuality(q){if(!renderer)return;World.setDetail(q==="hd"?"high":q);va
  lastW=0;scene.traverse(function(o){if(o.material)o.material.needsUpdate=true;});}
 // ---------- audio ----------
 var actx=null,lastBeeps=0;
-function ensureAudio(){try{if(!actx){var A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A();}if(actx&&actx.state==="suspended")actx.resume();}catch(e){}}
-function beep(){try{if(!actx)return;var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=0.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+0.25);}catch(e){}}
+var silentEl=null;
+function ensureAudio(){try{
+  try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(e){} // iPhone: play even when the ring switch is on silent
+  if(!actx){var A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A();}
+  if(actx&&actx.state==="suspended")actx.resume();
+  if(!silentEl){try{silentEl=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=");silentEl.loop=false;silentEl.play().catch(function(){});}catch(e){}} // helps iOS treat this page as media
+ }catch(e){}}
+function beepBadge(){try{var b=document.getElementById("beepBadge");if(!b){b=document.createElement("div");b.id="beepBadge";b.textContent="🔔 Beep!";b.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#facc15;color:#111;font-weight:800;padding:8px 18px;border-radius:999px;z-index:60;pointer-events:none;opacity:0;transition:opacity .15s";document.body.appendChild(b);}
+  b.style.opacity="1";clearTimeout(b._t);b._t=setTimeout(function(){b.style.opacity="0";},450);}catch(e){}}
+function beep(){beepBadge();try{if(!actx)ensureAudio();if(!actx)return;if(actx.state==="suspended")actx.resume();var t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type="square";o.frequency.value=1800;
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.35,t+0.01);g.gain.setValueAtTime(0.35,t+0.24);g.gain.linearRampToValueAtTime(0.0001,t+0.28);
+  o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+0.3);}catch(e){}}
 // ---------- draw ----------
 var clock=0,grip=0,frameN=0,LEDCOL={red:0xff2222,green:0x22dd44,blue:0x2266ff,yellow:0xffdd22,white:0xffffff,off:0x222222};
 function draw(){
@@ -3657,6 +3667,7 @@ $("run").onclick=function(){
  C.reset();buildLevel();C.start(prog);msg("");this.textContent="■ Stop";this.className="s";
 };
 $("nextM").onclick=function(){this.style.display="none";setLevel(st.lvl+1);msg("");};
+$("soundTest").onclick=function(){ensureAudio();beep();msg(actx&&actx.state==="running"?"You should hear a beep. If you do not, turn up the volume, and on an iPhone switch the ring switch off silent.":"Your browser has not allowed sound yet. Tap this button again.");};
 $("reset").onclick=function(){$("nextM").style.display="none";C.reset();syncPendant();msg("");$("run").textContent="▶ Run";$("run").className="p";buildLevel();};
 $("quality").onchange=function(){setQuality(this.value);try{buildLevel();}catch(e){}};
 
