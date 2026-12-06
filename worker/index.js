@@ -12,12 +12,12 @@ export default {
       const origin = request.headers.get("origin");
       if (origin) { let ok = false; try { ok = new URL(origin).host === url.host; } catch (e) {} if (!ok) return new Response(JSON.stringify({ error: "Not allowed." }), { status: 403, headers: { "content-type": "application/json" } }); }
       // Competition rules: block Mila for a learner whose open attempt has Mila switched off.
-      let lt = "";
-      try { lt = String(((await request.clone().json()) || {}).lt || ""); } catch (e) {}
+      let lt = "", ac = "";
+      try { const bb = (await request.clone().json()) || {}; lt = String(bb.lt || ""); ac = String(bb.ac || "").slice(0, 20); } catch (e) {}
       if (lt && !(await milaAllowed(env, lt))) {
         return new Response(JSON.stringify({ error: "Mila is switched off for this competition." }), { status: 403, headers: { "content-type": "application/json" } });
       }
-      const q = await milaQuota(env, request, lt);
+      const q = await milaQuota(env, request, lt, ac);
       if (q) return new Response(JSON.stringify(q), { status: 429, headers: { "content-type": "application/json", "cache-control": "no-store" } });
       return onRequestPost({ request, env, ctx });
     }

@@ -12,6 +12,7 @@ t = t.replace('__CORE__', r('core.js').replace('if(typeof module', '//if(typeof 
 t = t.replace('__MILA__', r('mila.js').replace('if(typeof module', '//if(typeof module'))
 t = t.replace('__WORLD__', r('world.js'))
 t = t.replace('__HD__', r('hd.js'))
+t = t.replace('__ACCESS__', r('access.js'))
 t = t.replace('__APP__', r('app.js'))
 t = t.replace('__CIRCUIT__', r('circuit.js').replace('if(typeof module', '//if(typeof module'))
 t = t.replace('__MCU__', r('mcu.js').replace('if(typeof module!=="undefined")module.exports=MCU;', ''))

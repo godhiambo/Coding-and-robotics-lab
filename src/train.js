@@ -60,7 +60,7 @@ function lessonDone(o,id){return !!(o.l&&o.l[id]);}
 function show(tab,m){try{window.MM.showTab(tab);if(m)window.MM.setLevel(m-1);}catch(e){}}
 function go(g){
   var k=g.split(":");
-  if(k[0]==="L"){st.view="lesson";st.lid=k[1];}
+  if(k[0]==="L"){var _l=LESSONS.filter(function(x){return x.id===k[1];})[0];if(window.MM_access&&MM_access.lockedLesson(_l)){MM_access.upsell("lesson");return;}st.view="lesson";st.lid=k[1];}
   else if(k[0]==="T"){st.view="track";st.tid=k[1];cur=k[1];}
   else if(k[0]==="M"){show("play",+k[1]);return;}
   else if(k[0]==="tab"){show(k[1]);return;}
@@ -81,10 +81,10 @@ function drawHome(root,o){
   if(ls.length){var lc=el("div","card");var n=0;ls.forEach(function(l){if(lessonDone(o,l.id))n++;});
     lc.appendChild(el("h3",null,"Lessons ("+n+"/"+ls.length+" done)"));
     ls.forEach(function(l,i){var row=el("div",null);row.style.cssText="border-top:1px solid #243049;padding:8px 0";
-      row.appendChild(el("div",null,(lessonDone(o,l.id)?"✅ ":"")+(i+1)+". "+l.title));
+      row.appendChild(el("div",null,(lessonDone(o,l.id)?"✅ ":(window.MM_access&&MM_access.lockedLesson(l)?"🔒 ":""))+(i+1)+". "+l.title));
       row.lastChild.style.fontWeight="600";
       row.appendChild(el("div","sub",l.module+" · about "+l.mins+" minutes"));
-      var b=el("button","p",lessonDone(o,l.id)?"Review":"Start lesson");b.style.marginTop="4px";b.onclick=function(){go("L:"+l.id);};row.appendChild(b);lc.appendChild(row);});
+      var b=el("button","p",lessonDone(o,l.id)?"Review":(window.MM_access&&MM_access.lockedLesson(l)?"🔒 Unlock with Plus":"Start lesson"));b.style.marginTop="4px";b.onclick=function(){go("L:"+l.id);};row.appendChild(b);lc.appendChild(row);});
     root.appendChild(lc);}
   if(g.tracks.length){var tc=el("div","card");tc.appendChild(el("h3",null,"Coding tracks"));
     tc.appendChild(el("p","sub","Step-by-step practice, one skill at a time."));
@@ -109,6 +109,7 @@ function drawTrack(root,o){
   var c=el("div","card");c.appendChild(el("h3",null,t.icon+" Track: "+t.name));c.appendChild(el("p","sub",t.intro));
   t.steps.forEach(function(s,i){
     var box=el("div",null);box.style.cssText="border-top:1px solid #243049;padding:8px 0";
+    if(window.MM_access&&MM_access.lockedStep(i)){var lr=el("div",null,"🔒 Step "+(i+1)+": "+s[0]);lr.style.cssText="font-weight:600";box.appendChild(lr);var lb=el("button","p","Unlock with Plus");lb.style.marginTop="6px";lb.onclick=function(){MM_access.upsell("step");};box.appendChild(lb);c.appendChild(box);return;}
     var row=el("label",null);row.style.cssText="display:flex;gap:8px;align-items:center;font-weight:600";
     var cb=document.createElement("input");cb.type="checkbox";cb.checked=done(o,t,i);
     cb.onchange=function(){var q=load();q[t.id]=q[t.id]||{};if(cb.checked)q[t.id][i]=1;else delete q[t.id][i];save(q);draw();};
@@ -181,6 +182,6 @@ function draw(){
   if(!st.g){var s=null;try{s=localStorage.getItem("mm_train_age");}catch(e){}st.g=AGE.some(function(a){return a.id===s;})?s:"12-14";}
   if(st.view==="track")drawTrack(root,o);else if(st.view==="lesson")drawLesson(root,o);else drawHome(root,o);
 }
-function init(){if(!$("train"))return;draw();var n=document.querySelector("[data-tab=train]");if(n)n.addEventListener("click",function(){window.scrollTo(0,0);});}
+function init(){if(!$("train"))return;if(window.MM_access)MM_access.onChange(function(){try{draw();}catch(e){}});draw();var n=document.querySelector("[data-tab=train]");if(n)n.addEventListener("click",function(){window.scrollTo(0,0);});}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
