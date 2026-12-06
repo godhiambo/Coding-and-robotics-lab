@@ -31,7 +31,7 @@ let ready = false;
 // ---------- plans ----------
 // Existing classes (plan is NULL) are grandfathered as "founding" partners until an admin changes them. New classes start on "free".
 const testAmt = (env) => (env && +env.MPESA_TEST_AMOUNT >= 1 && +env.MPESA_TEST_AMOUNT <= 100 ? Math.round(+env.MPESA_TEST_AMOUNT) : 0); // optional secret: charge only this many KSh while testing
-const PRICES = { starter: 5000, growth: 12000, advanced: 25000 }, TERM_DAYS = 90;
+const PRICES = { starter: 7500, growth: 22500, advanced: 60000 }, TERM_DAYS = 90;
 const PLANS = { free: { label: "Free", learners: 10, comps: 2 }, founding: { label: "Founding partner", learners: 150, comps: 999 }, starter: { label: "Starter", learners: 50, comps: 999 }, growth: { label: "Growth", learners: 150, comps: 999 }, advanced: { label: "Advanced", learners: 400, comps: 999 } };
 function planOf(c) {
   const raw = PLANS[c.plan] ? c.plan : "founding", until = +c.plan_until || 0, expired = raw !== "free" && until > 0 && until < Date.now(), eff = expired ? "free" : raw;
