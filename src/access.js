@@ -13,7 +13,7 @@ function load(){st.code=get(KEY);try{var c=JSON.parse(get(CK)||"null");if(c&&c.p
 function refresh(){
  if(!enforced())return Promise.resolve(st);
  var lt="";try{lt=window.MM_lt?window.MM_lt():"";}catch(e){}
- return fetch("/api/access/status",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ac:st.code,lt:lt})}).then(function(r){return r.json();}).then(function(j){
+ return fetch("/api/access/status",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({ac:st.code,lt:lt},window.MM_teacher?MM_teacher():{}))}).then(function(r){return r.json();}).then(function(j){
   if(j&&typeof j.paid==="boolean"){var was=st.paid;st.paid=j.paid;st.via=j.via||"none";st.until=j.until||0;put(CK,j.paid?JSON.stringify({paid:true,via:st.via,until:st.until,ts:Date.now()}):"");if(was!==st.paid)fire();}
   return st;}).catch(function(){return st;});}
 function paid(){return !enforced()||st.paid;}
