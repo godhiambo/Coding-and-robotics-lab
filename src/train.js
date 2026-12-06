@@ -67,6 +67,7 @@ function go(g){
   draw();window.scrollTo(0,0);
 }
 function back(label,fn){var b=el("button",null,label);b.style.marginBottom="8px";b.onclick=fn;return b;}
+function isPy(l){var m=(l.module||"")+" "+((l.lab&&l.lab.text)||"");return /sandbox/i.test(m)?false:/Python|data structures|Data science|Software engineering|Machine learning and deep|Advanced vibe|Algorithms and data structures|Variables, operators/.test(m)&&!/Arduino/.test(m);}
 function lessonsFor(g){return LESSONS.filter(function(l){return l.age===g.id;});}
 function drawHome(root,o){
   var g=AGE.filter(function(x){return x.id===st.g;})[0];
@@ -114,7 +115,7 @@ function drawTrack(root,o){
     row.appendChild(cb);row.appendChild(el("span",null,"Step "+(i+1)+": "+s[0]));box.appendChild(row);
     [["Learn",s[1]],["Try it",s[2]],["Check yourself",s[3]]].forEach(function(p){
       var d=el("div","sub");d.style.margin="4px 0 0 26px";d.appendChild(el("b",null,p[0]+": "));
-      if(p[0]==="Try it"&&p[1].indexOf("\n")>-1){d.appendChild(document.createElement("br"));var pre=el("pre",null,p[1]);pre.style.cssText="background:#0b1220;border-radius:8px;padding:6px 8px;margin:4px 0;white-space:pre-wrap";d.appendChild(pre);}
+      if(p[0]==="Try it"&&p[1].indexOf("\n")>-1){d.appendChild(document.createElement("br"));var pre=el("pre",null,p[1]);pre.style.cssText="background:#0b1220;border-radius:8px;padding:6px 8px;margin:4px 0;white-space:pre-wrap";d.appendChild(pre);if(t.id==="p"&&window.PYHL)PYHL.block(pre);}
       else d.appendChild(document.createTextNode(p[1]));box.appendChild(d);});
     if(s[4]){var gb=el("button",null,"▶ Open Mission "+s[4]);gb.style.cssText="margin:6px 0 0 26px";gb.onclick=function(){show("play",s[4]);};box.appendChild(gb);}
     c.appendChild(box);});
@@ -157,7 +158,7 @@ function drawLesson(root,o){
   c.appendChild(el("h3",null,"You will learn to"));var ul=el("ul","sub");l.obj.forEach(function(x){ul.appendChild(el("li",null,x));});c.appendChild(ul);
   c.appendChild(el("h3",null,"Key words"));var vl=el("ul","sub");l.vocab.forEach(function(v){var li=el("li",null);li.appendChild(el("b",null,v[0]));li.appendChild(document.createTextNode(": "+v[1]));vl.appendChild(li);});c.appendChild(vl);
   c.appendChild(el("h3",null,"Read"));l.read.split("\n\n").forEach(function(p){c.appendChild(el("p",null,p));});
-  c.appendChild(el("h3",null,"Worked example"));var ex=el("pre",null,l.example);ex.style.cssText="background:#0b1220;border-radius:8px;padding:8px;white-space:pre-wrap";c.appendChild(ex);
+  c.appendChild(el("h3",null,"Worked example"));var ex=el("pre",null,l.example);ex.style.cssText="background:#0b1220;border-radius:8px;padding:8px;white-space:pre-wrap";c.appendChild(ex);if(isPy(l)&&window.PYHL)PYHL.block(ex);
   c.appendChild(el("h3",null,(l.lab.mission||l.lab.tab)?"Try it in the lab":"Do it together"));c.appendChild(el("p",null,l.lab.text));
   if(l.lab.mission){var gb=el("button","p","▶ Open Mission "+l.lab.mission);gb.onclick=function(){show("play",l.lab.mission);};c.appendChild(gb);}
   else if(l.lab.tab){var tb=el("button","p","▶ Open the Circuits tab");tb.onclick=function(){show(l.lab.tab);};c.appendChild(tb);}

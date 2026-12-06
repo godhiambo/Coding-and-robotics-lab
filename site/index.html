@@ -5493,6 +5493,45 @@ function init(){
 init();
 })();
 
+// ===== Python syntax colours in the style of PyCharm's dark theme (Darcula) =====
+var PYHL=(function(){
+var KW={};"False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(" ").forEach(function(w){KW[w]=1;});
+var BI={};"abs all any bool dict enumerate float input int len list map max min open print range round set sorted str sum tuple type zip".split(" ").forEach(function(w){BI[w]=1;});
+var RE=/(#[^\n]*)|("""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|(?:[rRbBfFuU]{1,2})?"(?:\\.|[^"\\\n])*"?|(?:[rRbBfFuU]{1,2})?'(?:\\.|[^'\\\n])*'?)|(@[A-Za-z_][\w.]*)|(\b\d[\d_]*\.?\d*(?:[eE][+-]?\d+)?\b|\.\d+)|([A-Za-z_]\w*)/g;
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function html(code){var out="",last=0,prev="",m;RE.lastIndex=0;
+  while((m=RE.exec(code))){out+=esc(code.slice(last,m.index));var t=m[0],c=null;
+    if(m[1])c="c";else if(m[2])c="s";else if(m[3])c="d";else if(m[4])c="n";
+    else{if(prev==="def"||prev==="class")c="f";else if(KW[t])c="k";else if(t==="self"||t==="cls")c="y";else if(BI[t])c="b";}
+    out+=c?"<span class=\"pyhl-"+c+"\">"+esc(t)+"</span>":esc(t);last=m.index+t.length;if(m[5])prev=t;else if(!/^\s+$/.test(t))prev="";}
+  return out+esc(code.slice(last));}
+var CODEISH=/^(\s{2,}\S|(bot|arm|drone|mission|time)\.|print\(|def |class |import |from \S+ import|for \S+ in |while |if .*:|elif |else:|return|#|[A-Za-z_][\w.]*\s*=[^=]|[A-Za-z_][\w.]*\()/;
+function lines(text){return String(text).split("\n").map(function(l){return CODEISH.test(l)?html(l):esc(l);}).join("\n");}
+var css=document.createElement("style");css.textContent=
+".pyhl-k{color:#cc7832}.pyhl-s{color:#6a8759}.pyhl-n{color:#6897bb}.pyhl-c{color:#808080;font-style:italic}.pyhl-f{color:#ffc66d}.pyhl-b{color:#8888c6}.pyhl-y{color:#94558d}.pyhl-d{color:#bbb529}"+
+".pyhl-box{position:relative;margin:6px 0;background:#2b2b2b;border:1px solid #3c3f41;border-radius:8px}"+
+".pyhl-box pre,.pyhl-box textarea{margin:0!important;border:0!important;border-radius:8px;padding:9px!important;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace!important;letter-spacing:normal;tab-size:4;white-space:pre-wrap!important;word-wrap:break-word;box-sizing:border-box;width:100%}"+
+".pyhl-box pre{position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;color:#a9b7c6;background:transparent}"+
+".pyhl-box textarea{position:relative;display:block;background:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent;caret-color:#fff;resize:none;overflow:hidden;min-height:0}"+
+".pyhl-box textarea::selection{background:rgba(33,66,131,.8);-webkit-text-fill-color:transparent}"+
+".pyhl-box textarea::placeholder{color:#6b7280;-webkit-text-fill-color:#6b7280}"+
+"pre.pyhl-pre{background:#2b2b2b!important;color:#a9b7c6!important;border:1px solid #3c3f41}";
+document.head.appendChild(css);
+function editor(ta){if(!ta||ta.dataset.pyhl)return;ta.dataset.pyhl="1";
+  var box=document.createElement("div");box.className="pyhl-box";var pre=document.createElement("pre");pre.setAttribute("aria-hidden","true");
+  ta.parentNode.insertBefore(box,ta);box.appendChild(pre);box.appendChild(ta);var rows=+ta.getAttribute("rows")||6,last=null;
+  function sync(){var v=ta.value;if(v===last)return;last=v;pre.innerHTML=html(v)+"\n";ta.style.height="auto";var h=Math.max(ta.scrollHeight,rows*19.5+18);ta.style.height=h+"px";}
+  ta.addEventListener("input",sync);window.addEventListener("resize",function(){last=null;sync();});setInterval(sync,250);
+  var wait=setInterval(function(){if(ta.offsetParent!==null){last=null;sync();}},400);setTimeout(function(){clearInterval(wait);},8000);sync();}
+function block(el){if(!el||el.dataset.pyhlDone)return;el.dataset.pyhlDone="1";el.classList.add("pyhl-pre");el.innerHTML=lines(el.textContent);}
+function watchCode(){var pre=document.getElementById("code"),lang=document.getElementById("codelang");if(!pre||!lang||typeof MutationObserver==="undefined")return;
+  var busy=false;function go(){if(busy)return;busy=true;try{if(/Python/.test(lang.textContent)&&pre.children.length===0){var t=pre.textContent;pre.innerHTML=html(t);pre.classList.add("pyhl-pre");}else if(!/Python/.test(lang.textContent)){pre.classList.remove("pyhl-pre");}}finally{busy=false;}}
+  new MutationObserver(function(){go();}).observe(pre,{childList:true});new MutationObserver(function(){if(!/Python/.test(lang.textContent)&&pre.children.length){pre.textContent=pre.textContent;}go();}).observe(lang,{childList:true,characterData:true,subtree:true});go();}
+return {html:html,lines:lines,editor:editor,block:block,watchCode:watchCode};
+})();
+(function(){function init(){PYHL.editor(document.getElementById("pyIn"));PYHL.watchCode();}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();})();
+
 // ===== Learn: lesson content as data (not code). Each lesson: reading, example, lab task, quiz, challenge =====
 var LESSONS=[
 {id:"a12-1",age:"12-14",module:"Computational thinking and algorithms",title:"What is an algorithm?",mins:25,
@@ -6988,6 +7027,7 @@ function go(g){
   draw();window.scrollTo(0,0);
 }
 function back(label,fn){var b=el("button",null,label);b.style.marginBottom="8px";b.onclick=fn;return b;}
+function isPy(l){var m=(l.module||"")+" "+((l.lab&&l.lab.text)||"");return /sandbox/i.test(m)?false:/Python|data structures|Data science|Software engineering|Machine learning and deep|Advanced vibe|Algorithms and data structures|Variables, operators/.test(m)&&!/Arduino/.test(m);}
 function lessonsFor(g){return LESSONS.filter(function(l){return l.age===g.id;});}
 function drawHome(root,o){
   var g=AGE.filter(function(x){return x.id===st.g;})[0];
@@ -7035,7 +7075,7 @@ function drawTrack(root,o){
     row.appendChild(cb);row.appendChild(el("span",null,"Step "+(i+1)+": "+s[0]));box.appendChild(row);
     [["Learn",s[1]],["Try it",s[2]],["Check yourself",s[3]]].forEach(function(p){
       var d=el("div","sub");d.style.margin="4px 0 0 26px";d.appendChild(el("b",null,p[0]+": "));
-      if(p[0]==="Try it"&&p[1].indexOf("\n")>-1){d.appendChild(document.createElement("br"));var pre=el("pre",null,p[1]);pre.style.cssText="background:#0b1220;border-radius:8px;padding:6px 8px;margin:4px 0;white-space:pre-wrap";d.appendChild(pre);}
+      if(p[0]==="Try it"&&p[1].indexOf("\n")>-1){d.appendChild(document.createElement("br"));var pre=el("pre",null,p[1]);pre.style.cssText="background:#0b1220;border-radius:8px;padding:6px 8px;margin:4px 0;white-space:pre-wrap";d.appendChild(pre);if(t.id==="p"&&window.PYHL)PYHL.block(pre);}
       else d.appendChild(document.createTextNode(p[1]));box.appendChild(d);});
     if(s[4]){var gb=el("button",null,"▶ Open Mission "+s[4]);gb.style.cssText="margin:6px 0 0 26px";gb.onclick=function(){show("play",s[4]);};box.appendChild(gb);}
     c.appendChild(box);});
@@ -7078,7 +7118,7 @@ function drawLesson(root,o){
   c.appendChild(el("h3",null,"You will learn to"));var ul=el("ul","sub");l.obj.forEach(function(x){ul.appendChild(el("li",null,x));});c.appendChild(ul);
   c.appendChild(el("h3",null,"Key words"));var vl=el("ul","sub");l.vocab.forEach(function(v){var li=el("li",null);li.appendChild(el("b",null,v[0]));li.appendChild(document.createTextNode(": "+v[1]));vl.appendChild(li);});c.appendChild(vl);
   c.appendChild(el("h3",null,"Read"));l.read.split("\n\n").forEach(function(p){c.appendChild(el("p",null,p));});
-  c.appendChild(el("h3",null,"Worked example"));var ex=el("pre",null,l.example);ex.style.cssText="background:#0b1220;border-radius:8px;padding:8px;white-space:pre-wrap";c.appendChild(ex);
+  c.appendChild(el("h3",null,"Worked example"));var ex=el("pre",null,l.example);ex.style.cssText="background:#0b1220;border-radius:8px;padding:8px;white-space:pre-wrap";c.appendChild(ex);if(isPy(l)&&window.PYHL)PYHL.block(ex);
   c.appendChild(el("h3",null,(l.lab.mission||l.lab.tab)?"Try it in the lab":"Do it together"));c.appendChild(el("p",null,l.lab.text));
   if(l.lab.mission){var gb=el("button","p","▶ Open Mission "+l.lab.mission);gb.onclick=function(){show("play",l.lab.mission);};c.appendChild(gb);}
   else if(l.lab.tab){var tb=el("button","p","▶ Open the Circuits tab");tb.onclick=function(){show(l.lab.tab);};c.appendChild(tb);}
