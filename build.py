@@ -29,7 +29,7 @@ t = t.replace('__RESCUE__', r('rescue.js').replace('if(typeof module', '//if(typ
 t = t.replace('__MMCR__', r('mmcr.js'))
 t = t.replace('__PROJ__', r('proj.js'))
 t = t.replace('__TOUR__', r('tour.js'))
-t = t.replace('__LESSONS__', r('lessons.js') + r('lessons_extra.js') + r('lessons_extra2.js') + r('lessons_extra3.js') + r('lessons_extra4.js'))
+t = t.replace('__LESSONS__', r('lessons.js') + r('lessons_extra.js') + r('lessons_extra2.js') + r('lessons_extra3.js') + r('lessons_extra4.js') + r('lessons_extra5.js'))
 t = t.replace('__TRAIN__', r('train.js'))
 t = t.replace('__ROVSIM__', r('rovsim.js').replace('if(typeof module!=="undefined")module.exports=RovSim;', ''))
 t = t.replace('__ROVER__', r('rover.js'))
