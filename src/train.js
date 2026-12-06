@@ -36,21 +36,75 @@ var T=[
 ];
 var TEMPLATE="I am programming a robot in a school simulator.\nIt can use only these Python calls: bot.forward(cm), bot.turn_left(degrees),\nbot.turn_right(degrees), bot.stop(), bot.distance(\"front\"), time.sleep(seconds),\nfor i in range(n), while True, and if / else.\nGoal: [the mission goal in one sentence].\nWrite the shortest program you can and explain each line in simple words.";
 var RULES=["Always read the code before running it, and keep a test log.","Never type your name, phone number, school or location into an assistant.","Do not use an assistant on a graded mission unless your teacher says so; the mission result must show what you can do."];
-var cur="b";
+var AGE=[
+{id:"6-8",icon:"🌱",name:"Ages 6–8",sub:"Little Explorers (Grades 1–3)",note:"Teacher-led and mostly unplugged: patterns, instructions and directions before any screen coding. Lessons for this age are planned; the first lab step is simply watching a robot follow instructions with an adult.",tracks:[],mods:[
+["Discovering computers and digital devices","soon"],["Understanding instructions","soon"],["Patterns and logical thinking","soon"],["Sequencing and algorithms","soon"],["Directions and movement","soon"],["Introduction to coding","soon"],["First block-based programming","soon"],["Introduction to robots","soon"],["Virtual robot adventures","lab","M:1"],["Technology in everyday life","soon"],["Creative digital storytelling","soon"],["My first innovation project","soon"]]},
+{id:"9-11",icon:"🌿",name:"Ages 9–11",sub:"Young Coding Creators (Grades 4–6)",note:"First real programs, using blocks. Learners drive and sense with the robot and meet circuits. Lessons for this age are planned; the Blocks track below works with a teacher's help.",tracks:["b"],mods:[
+["Computer systems","soon"],["Computational thinking","soon"],["Algorithms and flowcharts","soon"],["Block programming: events, loops and decisions","lab","T:b"],["Variables, operators and functions","soon"],["Robot movement and sensors","lab","M:3"],["Robotics foundations: sensors and actuators","lab","tab:build"],["Introduction to electronics and virtual circuits","lab","tab:circuits"],["Introduction to Python","soon"],["Introduction to artificial intelligence","soon"],["Young innovators project","lab","tab:projects"]]},
+{id:"12-14",icon:"🌳",name:"Ages 12–14",sub:"Junior Technology Innovators (Grades 7–9)",note:"The first age group with full lessons. Each lesson has a reading, a worked example, a task in the lab, a quiz with hints and retries, and a challenge. A lesson counts as done only when every quiz question is answered correctly.",tracks:["b","p","v"],mods:[
+["Computational thinking and algorithms","lessons","L:a12-1"],["Advanced block programming","lessons","L:a12-3"],["Python programming foundations","lab","T:p"],["Python data structures","soon"],["Python functions and object-oriented programming","lab","T:p"],["Python game development","soon"],["Robotics engineering","lab","tab:build"],["Electronics and circuit design","lab","tab:circuits"],["Arduino programming","lab","tab:circuits"],["ESP32 and Internet of Things","lab","M:52"],["Artificial intelligence foundations","soon"],["Machine learning","soon"],["Vibe coding with Mila","lab","T:v"],["Engineering and innovation","lab","tab:projects"],["Technology entrepreneurship","soon"]]},
+{id:"15-18",icon:"🚀",name:"Ages 15–18",sub:"Advanced Technology Creators (Grades 10–12)",note:"Independent projects and real problems. The lab covers the robotics, electronics, Python and vibe coding strands now; web development, data science and machine learning are planned.",tracks:["p","v"],mods:[
+["Advanced Python","lab","T:p"],["Algorithms and data structures","soon"],["Web development and JavaScript","soon"],["Advanced game development","soon"],["Robotics engineering","lab","tab:build"],["Electronics and embedded systems","lab","tab:circuits"],["Arduino and ESP32","lab","tab:circuits"],["Computer vision","lab","M:31"],["Internet of Things","lab","M:52"],["Autonomous systems","lab","M:42"],["Artificial intelligence and machine learning","soon"],["Data science","soon"],["Generative AI","soon"],["Advanced vibe coding with Mila","lab","T:v"],["Software engineering","soon"],["Research and innovation","lab","tab:projects"],["Technology entrepreneurship","soon"]]},
+{id:"adult",icon:"🎓",name:"University and adults",sub:"Tertiary learners, professionals and career changers",note:"Pick what you need; there is no grade order. Start with the Python or vibe coding track, then practise on the robotics and Internet of Things missions.",tracks:["p","v"],mods:[
+["Coding for everyone","lab","T:b"],["Python for work and business","lab","T:p"],["Robotics and automation","lab","M:54"],["AI and vibe coding","lab","T:v"],["IoT and smart systems","lab","M:53"],["ROS 2 foundations","soon"],["Machine learning and deep learning","soon"],["Cloud computing","soon"],["Web and full-stack development","soon"],["AI productivity and automation","soon"],["Technology entrepreneurship","soon"]]},
+{id:"teach",icon:"🍎",name:"Teachers",sub:"Teaching coding, robotics and AI",note:"Try the learner lessons yourself first, then use the Class tab to run competitions. Teacher-specific modules are planned.",tracks:["b","p","v"],mods:[
+["Computational thinking for teachers","lessons","L:a12-1"],["Teaching coding","soon"],["Teaching block programming","lab","T:b"],["Teaching Python","lab","T:p"],["Integrating robotics into lessons","lab","tab:play"],["Virtual electronics laboratories","lab","tab:circuits"],["AI literacy for teachers","soon"],["Teaching with Mila","lab","T:v"],["Vibe coding for educational resources","lab","T:v"],["Assessment of coding and robotics competencies","lab","tab:classroom"],["Project-based learning","lab","tab:projects"],["Digital safety and responsible AI","lab","T:v"]]}
+];
+var BADGE={lessons:"Lessons ready",lab:"Practise in the lab",soon:"Planned"};
+var st={g:null,view:"home",tid:"b",lid:null},cur="b";
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){return {};}}
 function save(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
 function done(o,t,i){return !!(o[t.id]&&o[t.id][i]);}
-function draw(){
-  var root=$("train");if(!root)return;
-  var o=load();root.textContent="";
-  var head=el("div","card");head.appendChild(el("h2",null,"📖 Learn to code"));
-  head.appendChild(el("p","sub","Three short tracks, in this order: blocks, then Python, then vibe coding. Every step ends with a check you can do alone. Tick a step when you pass its check."));
-  var tabs=el("div","row2");
-  T.forEach(function(t){var n=0;t.steps.forEach(function(s,i){if(done(o,t,i))n++;});
-    var b=el("button",t.id===cur?"p":null,t.icon+" "+t.name+" "+n+"/"+t.steps.length);b.onclick=function(){cur=t.id;draw();};tabs.appendChild(b);});
+function lessonDone(o,id){return !!(o.l&&o.l[id]);}
+function show(tab,m){try{window.MM.showTab(tab);if(m)window.MM.setLevel(m-1);}catch(e){}}
+function go(g){
+  var k=g.split(":");
+  if(k[0]==="L"){st.view="lesson";st.lid=k[1];}
+  else if(k[0]==="T"){st.view="track";st.tid=k[1];cur=k[1];}
+  else if(k[0]==="M"){show("play",+k[1]);return;}
+  else if(k[0]==="tab"){show(k[1]);return;}
+  draw();window.scrollTo(0,0);
+}
+function back(label,fn){var b=el("button",null,label);b.style.marginBottom="8px";b.onclick=fn;return b;}
+function lessonsFor(g){return LESSONS.filter(function(l){return l.age===g.id;});}
+function drawHome(root,o){
+  var g=AGE.filter(function(x){return x.id===st.g;})[0];
+  var head=el("div","card");head.appendChild(el("h2",null,"📖 Learn"));
+  head.appendChild(el("p","sub","Pick your age group. Everything here is practised in the lab, on a phone or a computer."));
+  var tabs=el("div",null);tabs.style.cssText="display:flex;flex-wrap:wrap;gap:6px";
+  AGE.forEach(function(a){var b=el("button",a.id===st.g?"p":null,a.icon+" "+a.name);b.onclick=function(){st.g=a.id;try{localStorage.setItem("mm_train_age",a.id);}catch(e){}draw();};tabs.appendChild(b);});
   head.appendChild(tabs);root.appendChild(head);
-  var t=T.filter(function(x){return x.id===cur;})[0];
+  var c=el("div","card");c.appendChild(el("h3",null,g.icon+" "+g.sub));c.appendChild(el("p","sub",g.note));root.appendChild(c);
+  var ls=lessonsFor(g);
+  if(ls.length){var lc=el("div","card");var n=0;ls.forEach(function(l){if(lessonDone(o,l.id))n++;});
+    lc.appendChild(el("h3",null,"Lessons ("+n+"/"+ls.length+" done)"));
+    ls.forEach(function(l,i){var row=el("div",null);row.style.cssText="border-top:1px solid #243049;padding:8px 0";
+      row.appendChild(el("div",null,(lessonDone(o,l.id)?"✅ ":"")+(i+1)+". "+l.title));
+      row.lastChild.style.fontWeight="600";
+      row.appendChild(el("div","sub",l.module+" · about "+l.mins+" minutes"));
+      var b=el("button","p",lessonDone(o,l.id)?"Review":"Start lesson");b.style.marginTop="4px";b.onclick=function(){go("L:"+l.id);};row.appendChild(b);lc.appendChild(row);});
+    root.appendChild(lc);}
+  if(g.tracks.length){var tc=el("div","card");tc.appendChild(el("h3",null,"Coding tracks"));
+    tc.appendChild(el("p","sub","Step-by-step practice, one skill at a time."));
+    var tr=el("div","row2");g.tracks.forEach(function(id){var t=T.filter(function(x){return x.id===id;})[0];var n=0;t.steps.forEach(function(s,i){if(done(o,t,i))n++;});
+      var b=el("button",null,t.icon+" "+t.name+" "+n+"/"+t.steps.length);b.onclick=function(){go("T:"+id);};tr.appendChild(b);});
+    tc.appendChild(tr);root.appendChild(tc);}
+  var mc=el("div","card");mc.appendChild(el("h3",null,"Modules for this age group"));
+  mc.appendChild(el("p","sub","Lessons ready: read and take the quiz. Practise in the lab: no written lessons yet, but you can learn it by doing the matching track, tab or mission. Planned: not built yet."));
+  g.mods.forEach(function(m){var row=el("div",null);row.style.cssText="border-top:1px solid #243049;padding:7px 0;display:flex;gap:8px;align-items:center;justify-content:space-between";
+    var left=el("div",null);left.appendChild(el("div",null,m[0]));var s=el("div","sub",BADGE[m[1]]);left.appendChild(s);row.appendChild(left);
+    if(m[2]){var b=el("button",null,m[1]==="lessons"?"Open":"Go");b.onclick=function(){go(m[2]);};row.appendChild(b);}
+    mc.appendChild(row);});
+  root.appendChild(mc);
+}
+function drawTrack(root,o){
+  root.appendChild(back("← Back to Learn",function(){st.view="home";draw();}));
+  var t=T.filter(function(x){return x.id===st.tid;})[0];
+  var tabs=el("div","row2");
+  T.forEach(function(x){var n=0;x.steps.forEach(function(s,i){if(done(o,x,i))n++;});
+    var b=el("button",x.id===st.tid?"p":null,x.icon+" "+x.name+" "+n+"/"+x.steps.length);b.onclick=function(){st.tid=x.id;draw();};tabs.appendChild(b);});
+  var head=el("div","card");head.appendChild(el("h2",null,"Learn to code"));head.appendChild(el("p","sub","Tick a step when you pass its check. Ticks are saved on this device."));head.appendChild(tabs);root.appendChild(head);
   var c=el("div","card");c.appendChild(el("h3",null,t.icon+" Track: "+t.name));c.appendChild(el("p","sub",t.intro));
   t.steps.forEach(function(s,i){
     var box=el("div",null);box.style.cssText="border-top:1px solid #243049;padding:8px 0";
@@ -59,10 +113,10 @@ function draw(){
     cb.onchange=function(){var q=load();q[t.id]=q[t.id]||{};if(cb.checked)q[t.id][i]=1;else delete q[t.id][i];save(q);draw();};
     row.appendChild(cb);row.appendChild(el("span",null,"Step "+(i+1)+": "+s[0]));box.appendChild(row);
     [["Learn",s[1]],["Try it",s[2]],["Check yourself",s[3]]].forEach(function(p){
-      var d=el("div","sub");d.style.margin="4px 0 0 26px";var b=el("b",null,p[0]+": ");d.appendChild(b);
+      var d=el("div","sub");d.style.margin="4px 0 0 26px";d.appendChild(el("b",null,p[0]+": "));
       if(p[0]==="Try it"&&p[1].indexOf("\n")>-1){d.appendChild(document.createElement("br"));var pre=el("pre",null,p[1]);pre.style.cssText="background:#0b1220;border-radius:8px;padding:6px 8px;margin:4px 0;white-space:pre-wrap";d.appendChild(pre);}
       else d.appendChild(document.createTextNode(p[1]));box.appendChild(d);});
-    if(s[4]){var go=el("button",null,"▶ Open Mission "+s[4]);go.style.cssText="margin:6px 0 0 26px";go.onclick=function(){try{window.MM.showTab("play");window.MM.setLevel(s[4]-1);}catch(e){}};box.appendChild(go);}
+    if(s[4]){var gb=el("button",null,"▶ Open Mission "+s[4]);gb.style.cssText="margin:6px 0 0 26px";gb.onclick=function(){show("play",s[4]);};box.appendChild(gb);}
     c.appendChild(box);});
   if(t.end)c.appendChild(el("p","sub",t.end));
   root.appendChild(c);
@@ -76,6 +130,55 @@ function draw(){
     r.appendChild(el("p","sub","The Describer writes the request on paper. The Assistant turns it into a program using only the allowed calls, without looking at the mission. The Checker follows the lines exactly, like a robot. The group fixes the request, not the code, then swaps roles."));
     root.appendChild(r);}
 }
-function init(){if(!$("train"))return;draw();}
+function quiz(l,o,wrap){
+  var q=el("div","card");q.appendChild(el("h3",null,"Quiz: check what you learned"));
+  q.appendChild(el("p","sub","Pick an answer. If it is wrong you get a hint and can try again. The lesson is complete when every question is right."));
+  var right=0,first=0,total=l.quiz.length;
+  var status=el("div","sub");
+  l.quiz.forEach(function(it,qi){
+    var box=el("div",null);box.style.cssText="border-top:1px solid #243049;padding:8px 0";
+    box.appendChild(el("div",null,(qi+1)+". "+it.q));box.lastChild.style.fontWeight="600";
+    var fb=el("div","sub");fb.style.marginTop="6px";var wrong=0,ok=false,btns=[];
+    it.o.forEach(function(txt,oi){var b=el("button",null,txt);b.style.cssText="display:block;width:100%;text-align:left;margin-top:5px";
+      b.onclick=function(){if(ok)return;
+        if(oi===it.a){ok=true;right++;if(wrong===0)first++;b.className="p";fb.textContent="✅ Correct. "+it.why;btns.forEach(function(x){x.disabled=true;});upd();}
+        else{wrong++;b.disabled=true;fb.textContent=wrong>=2?"Not yet. Hint: "+it.hint+" Here is why one of the other answers fits: "+it.why:"Not quite. Hint: "+it.hint;}};
+      btns.push(b);box.appendChild(b);});
+    box.appendChild(fb);q.appendChild(box);});
+  function upd(){status.textContent=right+" of "+total+" correct";
+    if(right===total){var s=load();s.l=s.l||{};s.l[l.id]={first:first,total:total};save(s);
+      status.textContent="🎉 Lesson complete. First-try score: "+first+" of "+total+(first/total>=0.75?" — mastery star earned.":". Retry the lesson later to earn the mastery star (3 in 4 right first time).");status.style.fontWeight="600";}}
+  upd();q.appendChild(status);wrap.appendChild(q);
+}
+function drawLesson(root,o){
+  var l=LESSONS.filter(function(x){return x.id===st.lid;})[0];
+  root.appendChild(back("← Back to Learn",function(){st.view="home";draw();}));
+  var c=el("div","card");c.appendChild(el("div","sub",l.module+" · about "+l.mins+" minutes"));c.appendChild(el("h2",null,l.title));
+  c.appendChild(el("h3",null,"You will learn to"));var ul=el("ul","sub");l.obj.forEach(function(x){ul.appendChild(el("li",null,x));});c.appendChild(ul);
+  c.appendChild(el("h3",null,"Key words"));var vl=el("ul","sub");l.vocab.forEach(function(v){var li=el("li",null);li.appendChild(el("b",null,v[0]));li.appendChild(document.createTextNode(": "+v[1]));vl.appendChild(li);});c.appendChild(vl);
+  c.appendChild(el("h3",null,"Read"));l.read.split("\n\n").forEach(function(p){c.appendChild(el("p",null,p));});
+  c.appendChild(el("h3",null,"Worked example"));var ex=el("pre",null,l.example);ex.style.cssText="background:#0b1220;border-radius:8px;padding:8px;white-space:pre-wrap";c.appendChild(ex);
+  c.appendChild(el("h3",null,"Try it in the lab"));c.appendChild(el("p",null,l.lab.text));
+  var gb=el("button","p","▶ Open Mission "+l.lab.mission);gb.onclick=function(){show("play",l.lab.mission);};c.appendChild(gb);
+  root.appendChild(c);
+  quiz(l,o,root);
+  var d=el("div","card");d.appendChild(el("h3",null,"Challenge"));d.appendChild(el("p",null,l.challenge));
+  d.appendChild(el("h3",null,"Summary"));d.appendChild(el("p",null,l.summary));
+  d.appendChild(el("h3",null,"Ask Mila"));d.appendChild(el("p","sub",l.mila));
+  var rb=document.createElement("details");rb.appendChild(el("summary","sub","How your teacher can mark this lesson"));
+  var rl=el("ul","sub");l.rubric.forEach(function(r){var li=el("li",null);li.appendChild(el("b",null,r[0]));li.appendChild(document.createTextNode(": "+r[1]));rl.appendChild(li);});rb.appendChild(rl);d.appendChild(rb);
+  root.appendChild(d);
+  var idx=LESSONS.indexOf(l),nav=el("div","row2");
+  var prev=LESSONS[idx-1],next=LESSONS[idx+1];
+  if(prev&&prev.age===l.age){var pb=el("button",null,"← "+prev.title);pb.onclick=function(){st.lid=prev.id;draw();window.scrollTo(0,0);};nav.appendChild(pb);}
+  if(next&&next.age===l.age){var nb=el("button","p",next.title+" →");nb.onclick=function(){st.lid=next.id;draw();window.scrollTo(0,0);};nav.appendChild(nb);}
+  if(nav.children.length)root.appendChild(nav);
+}
+function draw(){
+  var root=$("train");if(!root)return;var o=load();root.textContent="";
+  if(!st.g){var s=null;try{s=localStorage.getItem("mm_train_age");}catch(e){}st.g=AGE.some(function(a){return a.id===s;})?s:"12-14";}
+  if(st.view==="track")drawTrack(root,o);else if(st.view==="lesson")drawLesson(root,o);else drawHome(root,o);
+}
+function init(){if(!$("train"))return;draw();var n=document.querySelector("[data-tab=train]");if(n)n.addEventListener("click",function(){window.scrollTo(0,0);});}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
