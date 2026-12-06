@@ -29,6 +29,7 @@ function mount(){
    "<iframe id=\"sbxFrame\" title=\"Sandbox output\" sandbox=\"allow-scripts\" style=\"width:100%;height:280px;border:1px solid #243049;border-radius:8px;margin-top:8px;background:#fff\"></iframe>"+
    "<div class=\"sub\" style=\"margin-top:6px\"><b>Console</b></div><pre id=\"sbxOut\" style=\"min-height:48px;max-height:140px;overflow:auto;white-space:pre-wrap;margin:4px 0\"></pre><div id=\"sbxMsg\" class=\"sub\"></div>";
   host.appendChild(d);
+  if(window.PYHL)PYHL.editor($("sbxCode"),PYHL.web);
   var saved=jget(KEY,null),cur=saved&&T[saved.k]?saved.k:"web";
   $("sbxSel").value=cur;$("sbxCode").value=saved&&typeof saved.code==="string"?saved.code:T[cur].code;
   function say(t){$("sbxMsg").textContent=t;}
