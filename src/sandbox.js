@@ -50,11 +50,11 @@ function mount(){
   function strip(t){t=String(t||"").replace(/\\n/g,"\n").trim();var m=/```(?:html|javascript|js)?\s*([\s\S]*?)```/i.exec(t);if(m)t=m[1].trim();return t+"\n";}
   function milaCall(prompt){
     if(!/^https?:$/.test(location.protocol))return Promise.reject(new Error("Mila works on the live website, not in a saved copy of the page"));
-    return fetch("/api/mila",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:prompt,lt:(window.MM_lt?window.MM_lt():"")})}).then(function(r){
-      return r.json().catch(function(){return {};}).then(function(j){if(!r.ok||j.error){var er=new Error(j.error||("Mila server error "+r.status));er.code=r.status;throw er;}return j;});});}
+    return fetch("/api/mila",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:prompt,lt:(window.MM_lt?window.MM_lt():""),ac:(window.MM_access?MM_access.code():"")})}).then(function(r){
+      return r.json().catch(function(){return {};}).then(function(j){if(!r.ok||j.error){var er=new Error(j.error||("Mila server error "+r.status));er.code=r.status;er.upgrade=!!j.upgrade;throw er;}return j;});});}
   function closest(req){var t=req.toLowerCase();return /click|tap|target|aim/.test(t)?"click":/dodge|avoid|fall|arrow|move|catch/.test(t)?"dodge":"web";}
   function fail(e,req){busy=false;$("sbxAskGo").disabled=false;$("sbxExplain").disabled=false;
-    if(e&&e.code===429){mtext((e&&e.message)||"Mila needs a short rest. Try again in a minute.");return;}
+    if(e&&e.code===429){if(e.upgrade&&window.MM_access)MM_access.upsell("mila");mtext((e&&e.message)||"Mila needs a short rest. Try again in a minute.");return;}
     if(req){var k=closest(req);mtext("Mila could not help just now ("+((e&&e.message)||"no answer")+"). Here is the closest example to your idea instead: "+T[k].name+". Run it, read it and change it.");cur=k;$("sbxSel").value=k;$("sbxCode").value=T[k].code;return;}
     mtext("Mila could not help just now ("+((e&&e.message)||"no answer")+").");}
   function askGame(){if(busy)return;var req=$("sbxAsk").value.trim();if(!req){mtext("Tell Mila what your game should do first.");return;}

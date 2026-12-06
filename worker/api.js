@@ -26,6 +26,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS counters(k TEXT PRIMARY KEY, n INTEGER)`,
   `CREATE INDEX IF NOT EXISTS ix_cert_comp ON certs(comp_id)`,
+  `CREATE TABLE IF NOT EXISTS access(code TEXT PRIMARY KEY, until INTEGER, kind TEXT, phone TEXT, receipt TEXT, note TEXT, created INTEGER)`,
 ];
 let ready = false;
 // ---------- plans ----------
@@ -38,6 +39,26 @@ function planOf(c) {
   return { plan: raw, label: PLANS[raw].label, effective: eff, expired, until, learners: PLANS[eff].learners, comps: PLANS[eff].comps };
 }
 
+// ---------- Plus (personal access for a parent or learner) ----------
+// A parent pays by M-PESA and gets an access code. The learner types it on any device. No account is needed. Free users get the first 3 missions,
+// the first lesson of each Academy age group, and 3 Mila helps a day. Paid classes (and founding classes) unlock everything for their learners.
+const PLUS = { plus_term: { label: "Plus (1 term)", price: 500, days: 90 }, plus_year: { label: "Plus (1 year)", price: 1500, days: 365 } };
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function newCode() { const a = new Uint8Array(10); crypto.getRandomValues(a); const c = Array.from(a, (x) => CODE_CHARS[x % CODE_CHARS.length]).join(""); return c.slice(0, 5) + "-" + c.slice(5); }
+const cleanCode = (v) => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(.{5})(.{5}).*$/, "$1-$2");
+async function accessUntil(db, code) { // returns the expiry time if the code is valid now, else 0
+  const c = cleanCode(code); if (c.length !== 11) return 0;
+  const r = await db.prepare("SELECT until FROM access WHERE code=?").bind(c).first();
+  return r && +r.until > Date.now() ? +r.until : 0;
+}
+async function paidStatus(db, ac, lt) { // who is paid? a class plan (via the learner's token) or a personal code
+  if (lt) {
+    const l = await db.prepare("SELECT * FROM learners WHERE tok_hash=? AND removed=0").bind(await sha(lt)).first();
+    if (l) { const c = await db.prepare("SELECT * FROM classes WHERE id=?").bind(l.class_id).first(); if (c) { const pl = planOf(c); if (pl.effective !== "free") return { paid: true, via: "class", until: pl.until || 0, learnerId: l.id, classId: c.id }; } }
+  }
+  const u = ac ? await accessUntil(db, ac) : 0;
+  return u ? { paid: true, via: "code", until: u, code: cleanCode(ac) } : { paid: false, via: "none", until: 0 };
+}
 async function init(db) { if (ready) return; await db.batch(SCHEMA.map((s) => db.prepare(s))); for (const q of ["ALTER TABLE attempts ADD COLUMN level TEXT", "ALTER TABLE classes ADD COLUMN t_name TEXT", "ALTER TABLE classes ADD COLUMN t_title TEXT", "ALTER TABLE classes ADD COLUMN t_school TEXT", "ALTER TABLE classes ADD COLUMN t_sig TEXT", "ALTER TABLE classes ADD COLUMN t_status TEXT", "ALTER TABLE classes ADD COLUMN t_auth INTEGER DEFAULT 0", "ALTER TABLE projects ADD COLUMN chal TEXT", "ALTER TABLE classes ADD COLUMN plan TEXT", "ALTER TABLE classes ADD COLUMN plan_until INTEGER DEFAULT 0", "ALTER TABLE projects ADD COLUMN chal TEXT"]) { try { await db.prepare(q).run(); } catch (e) {} } ready = true; }
 
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -181,6 +202,12 @@ async function mpesaToken(env) {
 async function activatePlan(db, pay, receipt) {
   const r = await db.prepare("UPDATE payments SET status='paid',receipt=?,paid_at=? WHERE id=? AND status='pending'").bind(receipt || null, Date.now(), pay.id).run();
   if (!(r.meta && r.meta.changes)) return false; // already handled: never activate twice
+  if (pay.class_id === "personal") { // a parent's Plus purchase: mint an access code and keep it on the payment row
+    const pk = PLUS[pay.plan]; if (!pk) return false; const code = newCode();
+    await db.prepare("INSERT INTO access(code,until,kind,phone,receipt,note,created) VALUES(?,?,?,?,?,?,?)").bind(code, Date.now() + pk.days * 86400000, pay.plan, pay.phone, receipt || null, "", Date.now()).run();
+    await db.prepare("UPDATE payments SET note=? WHERE id=?").bind(code, pay.id).run();
+    return true;
+  }
   const c = await db.prepare("SELECT plan,plan_until FROM classes WHERE id=?").bind(pay.class_id).first(); if (!c) return false;
   const now = Date.now(), start = c.plan === pay.plan && +c.plan_until > now ? +c.plan_until : now;
   await db.prepare("UPDATE classes SET plan=?,plan_until=? WHERE id=?").bind(pay.plan, start + TERM_DAYS * 86400000, pay.class_id).run();
@@ -234,6 +261,52 @@ async function mpesaCallback(db, env, secret, body) {
   try { await activatePlan(db, p, receipt); } catch (e) { /* duplicate receipt etc.: stays unactivated for admin review */ }
   return ok;
 }
+R["pay/personal"] = async (db, b, env, request) => {
+  if (!mpesaReady(env)) return bad("Online payment is not set up yet. Please contact Milestone Minds.", 503);
+  const plan = String(b.plan || ""), pk = PLUS[plan]; if (!pk) return bad("Pick a plan.");
+  const amount = testAmt(env) || pk.price;
+  const phone = msisdn(b.phone); if (!phone) return bad("Enter the M-PESA phone number, for example 0712345678.");
+  const mask = phone.slice(0, 5) + "***" + phone.slice(-3);
+  const recent = await db.prepare("SELECT 1 FROM payments WHERE class_id='personal' AND phone=? AND status='pending' AND created>?").bind(mask, Date.now() - 60000).first();
+  if (recent) return bad("A payment request was just sent. Check your phone, or wait a minute and try again.", 429);
+  const ts = nairobiStamp(), till = String(env.MPESA_TYPE || "").trim().toLowerCase() === "till", token = await mpesaToken(env);
+  const origin = new URL(request.url).origin;
+  const res = await fetch(mpesaBase(env) + "/mpesa/stkpush/v1/processrequest", { method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({
+    BusinessShortCode: env.MPESA_SHORTCODE, Password: btoa(env.MPESA_SHORTCODE + env.MPESA_PASSKEY + ts), Timestamp: ts,
+    TransactionType: till ? "CustomerBuyGoodsOnline" : "CustomerPayBillOnline", Amount: amount, PartyA: phone, PartyB: env.MPESA_PARTYB || env.MPESA_SHORTCODE, PhoneNumber: phone,
+    CallBackURL: origin + "/api/mpesa/callback/" + env.MPESA_CALLBACK_SECRET, AccountReference: "PLUS", TransactionDesc: "Robotics Lab " + pk.label }) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || String(j.ResponseCode) !== "0" || !j.CheckoutRequestID) return bad("M-PESA could not send the request: " + String(j.errorMessage || j.ResponseDescription || "try again").slice(0, 100), 502);
+  const id = uid();
+  await db.prepare("INSERT INTO payments(id,class_id,plan,amount,phone,checkout_id,status,created) VALUES(?,?,?,?,?,?,'pending',?)").bind(id, "personal", plan, amount, mask, j.CheckoutRequestID, Date.now()).run();
+  return J({ id, amount, message: "Check your phone and enter your M-PESA PIN." });
+};
+R["pay/pstatus"] = async (db, b, env) => {
+  let p = await db.prepare("SELECT * FROM payments WHERE id=? AND class_id='personal'").bind(str(b.id, 40)).first(); if (!p) return bad("Payment not found.", 404);
+  if (p.status === "pending" && Date.now() - p.created > 20000 && mpesaReady(env)) { // the callback can be late: ask M-PESA directly
+    try {
+      const ts = nairobiStamp(), token = await mpesaToken(env);
+      const r = await fetch(mpesaBase(env) + "/mpesa/stkpushquery/v1/query", { method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ BusinessShortCode: env.MPESA_SHORTCODE, Password: btoa(env.MPESA_SHORTCODE + env.MPESA_PASSKEY + ts), Timestamp: ts, CheckoutRequestID: p.checkout_id }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ResultCode !== undefined && j.ResultCode !== null) {
+        if (String(j.ResultCode) === "0") await activatePlan(db, p, null);
+        else await db.prepare("UPDATE payments SET status='failed',note=? WHERE id=? AND status='pending'").bind(String(j.ResultDesc || "").slice(0, 100), p.id).run();
+      }
+    } catch (e) {}
+    p = await db.prepare("SELECT * FROM payments WHERE id=?").bind(p.id).first();
+  }
+  return J({ status: p.status, code: p.status === "paid" ? p.note || "" : "", note: p.status === "paid" ? "" : p.note || "" });
+};
+R["access/status"] = async (db, b) => {
+  const st = await paidStatus(db, b.ac, String(b.lt || ""));
+  return J({ paid: st.paid, via: st.via, until: st.until });
+};
+R["admin/access"] = async (db, b, env) => { // mint a Plus code for a sponsor, a scholarship or a refund
+  if (!(await admin(env, b))) return bad("Not allowed.", 401);
+  const days = Math.max(1, Math.min(1500, Math.round(+b.days || 90))), code = newCode();
+  await db.prepare("INSERT INTO access(code,until,kind,phone,receipt,note,created) VALUES(?,?,?,?,?,?,?)").bind(code, Date.now() + days * 86400000, "gift", "", null, str(b.note, 80), Date.now()).run();
+  return J({ code, days });
+};
 R["admin/payments"] = async (db, b, env) => {
   if (!(await admin(env, b))) return bad("Not allowed.", 401);
   const rows = (await db.prepare("SELECT p.id,p.plan,p.amount,p.phone,p.status,p.receipt,p.note,p.created,p.paid_at,c.code,c.name FROM payments p LEFT JOIN classes c ON c.id=p.class_id ORDER BY p.created DESC LIMIT 100").all()).results || [];
@@ -530,7 +603,7 @@ export async function milaAllowed(env, lt) {
 // Optional vars: MILA_DAY_LEARNER, MILA_DAY_CLASS_FREE, MILA_DAY_CLASS_PAID, MILA_DAY_IP, MILA_DAY_ALL, MILA_MIN_LEARNER, MILA_MIN_IP.
 let qready = false;
 const nEnv = (v, d) => (+v >= 1 ? Math.round(+v) : d);
-export async function milaQuota(env, request, lt) {
+export async function milaQuota(env, request, lt, ac) {
   if (!env.DB) return null;
   try {
     const db = env.DB;
@@ -541,7 +614,16 @@ export async function milaQuota(env, request, lt) {
     let l = null, c = null;
     if (lt) { l = await db.prepare("SELECT * FROM learners WHERE tok_hash=? AND removed=0").bind(await sha(lt)).first(); if (l) c = await db.prepare("SELECT * FROM classes WHERE id=?").bind(l.class_id).first(); }
     const checks = [], MSG_MIN = "Mila needs a short rest. Try again in a minute.";
-    if (l && c) {
+    const ps = await paidStatus(db, ac, lt), FREE_N = nEnv(env.MILA_FREE_DAY, 3);
+    if (!ps.paid) { // free users get a small taste of Mila each day; Plus or a school plan unlocks the rest
+      const fk = l ? "fl:" + l.id : "fi:" + ip;
+      const fr = await db.prepare("INSERT INTO mila_use(k,p,n) VALUES(?,?,1) ON CONFLICT(k,p) DO UPDATE SET n=n+1 RETURNING n").bind(fk, day).first();
+      if (fr && +fr.n > FREE_N) return { error: "You have used your " + FREE_N + " free Mila helps for today. Get Plus (or ask your school to join a plan) for unlimited help, or come back tomorrow.", limit: "free", upgrade: true };
+    }
+    if (ps.paid && ps.via === "code") {
+      checks.push(["am:" + ps.code, min, nEnv(env.MILA_MIN_LEARNER, 6), MSG_MIN, "minute"]);
+      checks.push(["ad:" + ps.code, day, nEnv(env.MILA_DAY_LEARNER, 60), "You have used Mila's help for today. Come back tomorrow.", "day"]);
+    } else if (l && c) {
       const paid = planOf(c).effective !== "free";
       checks.push(["lm:" + l.id, min, nEnv(env.MILA_MIN_LEARNER, 6), MSG_MIN, "minute"]);
       checks.push(["ld:" + l.id, day, nEnv(env.MILA_DAY_LEARNER, 60), "You have used Mila's help for today. Come back tomorrow, or ask your teacher.", "day"]);

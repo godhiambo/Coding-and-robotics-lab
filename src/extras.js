@@ -250,7 +250,7 @@ renderClub();
   function localFallback(why){var py=offline(req);
    if(py){var r=PyX.compile(py);if(!r.errors.length){show(py,"I could not reach my AI brain ("+why+"), so I wrote this from simple keywords. Try short steps like 'forward 50, turn right 90'.",r);return done();}}
    $("vibeRes").style.display="none";say("Mila's AI is not available here ("+why+"). Try short steps like “forward 50, turn right 90, beep”.","err");done();}
-  function proxySample(){return {json:function(p){return fetch("/api/mila",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:p,lt:(window.MM_lt?window.MM_lt():"")})}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){if(!r.ok||j.error){var er=new Error(j.error||("Mila server error "+r.status));er.code=r.status===429?"rate_limited":r.status===403?"blocked":"proxy";throw er;}return j;});});}};}
+  function proxySample(){return {json:function(p){return fetch("/api/mila",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:p,lt:(window.MM_lt?window.MM_lt():""),ac:(window.MM_access?MM_access.code():"")})}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){if(!r.ok||j.error){var er=new Error(j.error||("Mila server error "+r.status));er.code=r.status===429?"rate_limited":r.status===403?"blocked":"proxy";er.upgrade=!!j.upgrade;throw er;}return j;});});}};}
   function getSample(){return USE("sample").then(function(s){if(s)return s;return /^https?:$/.test(location.protocol)?proxySample():null;});}
   getSample().then(function(sample){
    if(!sample)return localFallback("AI is not enabled in this view");
@@ -261,14 +261,14 @@ renderClub();
      if(!r.errors.length&&r.prog.length){show(py,exp,r);return done();}
      if(tries++<1){say("Mila is polishing the program…","ok");return go({req:req,err:r.errors.length?errText(r):"The program had no commands.",prev:py});}
      window.MM_py.setCode(py);$("vibeRes").style.display="none";say("Mila's program still has a problem: "+(r.errors[0]?"line "+r.errors[0].line+": "+r.errors[0].msg:"empty")+". Try rewording your idea. Her draft is in the Python editor.","err");done();
-    }).catch(function(e){var c=e&&e.code;if(c==="not_granted")return localFallback("permission was not given");if(c==="rate_limited"){say((e&&e.message)||"Mila needs a short rest. Try again in a minute.","err");return done();}if(c==="blocked"){$("vibeRes").style.display="none";say((e&&e.message)||"Mila is switched off here.","err");return done();}localFallback((e&&e.message)||"AI error");});}
+    }).catch(function(e){var c=e&&e.code;if(c==="not_granted")return localFallback("permission was not given");if(c==="rate_limited"){if(e.upgrade&&window.MM_access)MM_access.upsell("mila");say((e&&e.message)||"Mila needs a short rest. Try again in a minute.","err");return done();}if(c==="blocked"){$("vibeRes").style.display="none";say((e&&e.message)||"Mila is switched off here.","err");return done();}localFallback((e&&e.message)||"AI error");});}
    var sol=(window.MILA_SOL||{})[lv().id];
    if(sol&&SOLVE.test(req)){var sr=PyX.compile(sol);
     if(!sr.errors.length&&sr.prog.length){
      sample.json(solvePrompt(sol,req),{modelTier:"default",cache:false}).then(function(v){
       show(sol,String((v&&v.explain)||solveNote()),sr);done();
      }).catch(function(e){var c=e&&e.code;
-      if(c==="rate_limited"||c==="blocked"){$("vibeRes").style.display="none";say((e&&e.message)||"Mila needs a short rest. Try again in a minute.","err");return done();}
+      if(c==="rate_limited"||c==="blocked"){if(e&&e.upgrade&&window.MM_access)MM_access.upsell("mila");$("vibeRes").style.display="none";say((e&&e.message)||"Mila needs a short rest. Try again in a minute.","err");return done();}
       show(sol,solveNote(),sr);done();});
      return;}}
    go({req:req});
