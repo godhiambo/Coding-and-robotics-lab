@@ -3125,11 +3125,22 @@ function upsell(reason){
  cb.onclick=function(){var v=ci.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/^(.{5})(.{5}).*$/,"$1-$2");if(!v)return;say("Checking…");setCode(v,true).then(function(s){if(s.paid&&s.via==="code"){fire();unlocked(st.code);}else{put(KEY,"");st.code="";say("That code was not recognised or has expired.","err");}});};
  row.appendChild(ci);row.appendChild(cb);card.appendChild(row);
  card.appendChild(el("p","color:#94a3b8;font-size:13px;margin:12px 0 4px","Teachers and schools: join a class plan in the Class tab. Every learner in a paid class is unlocked automatically."));
+ // admin: unlock this device with the admin key (the key is sent once and never stored)
+ var ad=el("div","margin-top:10px"),al=el("a","color:#64748b;font-size:12px;cursor:pointer;text-decoration:underline","Admin");ad.appendChild(al);
+ var ap=el("div","display:none;margin-top:6px"),ak=el("input","width:100%;padding:9px;border-radius:10px;border:1px solid #243049;background:#0b1220;color:#e5e7eb;box-sizing:border-box");ak.type="password";ak.placeholder="Admin key";ak.autocomplete="off";
+ var ab=el("button","width:100%;margin-top:6px;padding:9px;border-radius:10px;border:0;background:#a78bfa;color:#1e1b4b;font-weight:700;cursor:pointer","Unlock this device (admin)");
+ ap.appendChild(ak);ap.appendChild(ab);ad.appendChild(ap);al.onclick=function(){ap.style.display=ap.style.display==="none"?"block":"none";if(ap.style.display==="block")ak.focus();};
+ ab.onclick=function(){var k=ak.value.trim();if(!k)return;ab.disabled=true;say("Checking the admin key…");
+  fetch("/api/admin/access",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({adminKey:k,days:1500,note:"admin device"})}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});}).then(function(x){
+   ak.value="";if(!x.ok||!x.j.code){say(x.j.error||"That admin key was not accepted.","err");ab.disabled=false;return;}
+   setCode(x.j.code,true).then(function(){fire();unlocked(x.j.code);});}).catch(function(){say("No internet connection.","err");ab.disabled=false;});};
+ card.appendChild(ad);
  var x=el("button","margin-top:6px;padding:8px 12px;border-radius:10px;border:1px solid #243049;background:transparent;color:#94a3b8;cursor:pointer","Not now");x.onclick=function(){if(polling)clearTimeout(polling);close();};card.appendChild(x);
  document.body.appendChild(box);}
 load();
 window.MM_access={paid:paid,state:function(){return st;},refresh:refresh,lockedLevel:lockedLevel,lockedLesson:lockedLesson,lockedStep:lockedStep,upsell:upsell,onChange:onChange,setCode:setCode,code:function(){return st.code;}};
 setTimeout(refresh,800);
+if(/#admin\b/.test(location.hash))setTimeout(function(){upsell("");var l=box&&[].filter.call(box.querySelectorAll("a"),function(x){return x.textContent==="Admin";})[0];if(l)l.click();},1200);
 })();
 
 (function(){
