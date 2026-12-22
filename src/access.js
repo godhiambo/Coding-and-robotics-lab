@@ -100,7 +100,7 @@ function upsell(reason){
  var x=el("button","margin-top:6px;padding:8px 12px;border-radius:10px;border:1px solid #243049;background:transparent;color:#94a3b8;cursor:pointer","Not now");x.onclick=function(){if(polling)clearTimeout(polling);close();};card.appendChild(x);
  document.body.appendChild(box);}
 load();
-window.MM_access={android:ANDROID,lockLabel:function(){return ANDROID?"🔒 Locked":"🔒 Unlock with Plus";},clean:function(m){return ANDROID&&/plus|plan|pay|m-pesa|kes|ksh/i.test(m||"")?"You have used your free Mila helps for today. Come back tomorrow.":m;},paid:paid,state:function(){return st;},refresh:refresh,lockedLevel:lockedLevel,lockedLesson:lockedLesson,lockedStep:lockedStep,upsell:upsell,onChange:onChange,setCode:setCode,code:function(){return st.code;}};
+window.MM_access={android:ANDROID,lockLabel:function(pre){pre=pre||"";return pre+(ANDROID?"Locked":"Unlock with Plus");},clean:function(m){return ANDROID&&/plus|plan|pay|m-pesa|kes|ksh/i.test(m||"")?"You have used your free Mila helps for today. Come back tomorrow.":m;},paid:paid,state:function(){return st;},refresh:refresh,lockedLevel:lockedLevel,lockedLesson:lockedLesson,lockedStep:lockedStep,upsell:upsell,onChange:onChange,setCode:setCode,code:function(){return st.code;}};
 setTimeout(refresh,800);
 if(!ANDROID&&/#admin\b/.test(location.hash))setTimeout(function(){upsell("");var l=box&&[].filter.call(box.querySelectorAll("a"),function(x){return x.textContent==="Admin";})[0];if(l)l.click();},1200);
 })();
