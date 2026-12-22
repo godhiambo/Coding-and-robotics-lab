@@ -84,7 +84,7 @@ function drawHome(root,o){
       row.appendChild(el("div",null,(lessonDone(o,l.id)?"✅ ":(window.MM_access&&MM_access.lockedLesson(l)?"🔒 ":""))+(i+1)+". "+l.title));
       row.lastChild.style.fontWeight="600";
       row.appendChild(el("div","sub",l.module+" · about "+l.mins+" minutes"));
-      var b=el("button","p",lessonDone(o,l.id)?"Review":(window.MM_access&&MM_access.lockedLesson(l)?"🔒 Unlock with Plus":"Start lesson"));b.style.marginTop="4px";b.onclick=function(){go("L:"+l.id);};row.appendChild(b);lc.appendChild(row);});
+      var b=el("button","p",lessonDone(o,l.id)?"Review":(window.MM_access&&MM_access.lockedLesson(l)?MM_access.lockLabel():"Start lesson"));b.style.marginTop="4px";b.onclick=function(){go("L:"+l.id);};row.appendChild(b);lc.appendChild(row);});
     root.appendChild(lc);}
   if(g.tracks.length){var tc=el("div","card");tc.appendChild(el("h3",null,"Coding tracks"));
     tc.appendChild(el("p","sub","Step-by-step practice, one skill at a time."));
@@ -109,7 +109,7 @@ function drawTrack(root,o){
   var c=el("div","card");c.appendChild(el("h3",null,t.icon+" Track: "+t.name));c.appendChild(el("p","sub",t.intro));
   t.steps.forEach(function(s,i){
     var box=el("div",null);box.style.cssText="border-top:1px solid #243049;padding:8px 0";
-    if(window.MM_access&&MM_access.lockedStep(i)){var lr=el("div",null,"🔒 Step "+(i+1)+": "+s[0]);lr.style.cssText="font-weight:600";box.appendChild(lr);var lb=el("button","p","Unlock with Plus");lb.style.marginTop="6px";lb.onclick=function(){MM_access.upsell("step");};box.appendChild(lb);c.appendChild(box);return;}
+    if(window.MM_access&&MM_access.lockedStep(i)){var lr=el("div",null,"🔒 Step "+(i+1)+": "+s[0]);lr.style.cssText="font-weight:600";box.appendChild(lr);var lb=el("button","p",MM_access.lockLabel().replace("🔒 ",""));lb.style.marginTop="6px";lb.onclick=function(){MM_access.upsell("step");};box.appendChild(lb);c.appendChild(box);return;}
     var row=el("label",null);row.style.cssText="display:flex;gap:8px;align-items:center;font-weight:600";
     var cb=document.createElement("input");cb.type="checkbox";cb.checked=done(o,t,i);
     cb.onchange=function(){var q=load();q[t.id]=q[t.id]||{};if(cb.checked)q[t.id][i]=1;else delete q[t.id][i];save(q);draw();};

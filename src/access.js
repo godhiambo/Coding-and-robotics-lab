@@ -7,6 +7,10 @@ var KEY="mm_ac",CK="mm_acs",FREE_MISSIONS=3,CACHE_MS=14*86400000,listeners=[];
 var st={paid:false,via:"none",until:0,code:""};
 function get(k){try{return localStorage.getItem(k)||"";}catch(e){return "";}}
 function put(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}catch(e){}}
+// Android app mode (Play Store build): no prices, no M-PESA, no buy buttons. Detected from the app launch (referrer android-app://) or ?android=1, then remembered.
+var ANDROID=(function(){try{var q=location.search;if(/[?&]android=0\b/.test(q)){localStorage.removeItem("mm_android");return false;}
+ if(/[?&]android=1\b/.test(q)||/[?&]source=android\b/.test(q)||(document.referrer||"").indexOf("android-app://")===0)localStorage.setItem("mm_android","1");
+ return localStorage.getItem("mm_android")==="1";}catch(e){return /android-app:\/\//.test(document.referrer||"");}})();
 function enforced(){return /^https?:$/.test(location.protocol);}
 function fire(){listeners.forEach(function(f){try{f(st);}catch(e){}});}
 function load(){st.code=get(KEY);try{var c=JSON.parse(get(CK)||"null");if(c&&c.paid&&Date.now()-c.ts<CACHE_MS&&(!c.until||c.until>Date.now())){st.paid=true;st.via=c.via;st.until=c.until||0;}}catch(e){}}
@@ -27,12 +31,26 @@ function setCode(c,quiet){put(KEY,c);st.code=c;return refresh().then(function(s)
 var box=null;
 function el(t,css,txt){var e=document.createElement(t);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e;}
 function close(){if(box&&box.parentNode)box.parentNode.removeChild(box);box=null;}
+function androidCard(card,reason){
+ var why={mission:"This mission is locked.",lesson:"This lesson is locked.",step:"This coding step is locked.",mila:"You have used your free Mila helps for today. Come back tomorrow."}[reason]||"";
+ card.appendChild(el("h2","margin:0 0 4px","🔒 Locked"));
+ if(why)card.appendChild(el("p","margin:0 0 8px;color:#fbbf24;font-weight:600",why));
+ card.appendChild(el("p","margin:0 0 10px;color:#94a3b8;font-size:14px","Free for everyone: the first 3 missions, the Free Lab, the first lesson and coding step of each Academy group, and 3 Mila helps a day."));
+ var msg=el("div","min-height:20px;margin:6px 0;font-size:14px");
+ function say(t,c){msg.textContent=t;msg.style.color=c==="err"?"#f87171":c==="ok"?"#4ade80":"#94a3b8";}
+ card.appendChild(el("div","font-weight:600;margin-bottom:4px","Have an access code?"));
+ var row=el("div","display:flex;gap:8px"),ci=el("input","flex:1;padding:9px;border-radius:10px;border:1px solid #243049;background:#0b1220;color:#e5e7eb;text-transform:uppercase");ci.placeholder="XXXXX-XXXXX";ci.maxLength=14;
+ var cb=el("button","padding:9px 14px;border-radius:10px;border:1px solid #243049;background:#111c33;color:#e5e7eb;cursor:pointer","Unlock");
+ cb.onclick=function(){var v=ci.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/^(.{5})(.{5}).*$/,"$1-$2");if(!v)return;say("Checking…");setCode(v,true).then(function(s){if(s.paid&&s.via==="code"){fire();say("Unlocked. Enjoy!","ok");setTimeout(close,900);}else{put(KEY,"");st.code="";say("That code was not recognised.","err");}});};
+ row.appendChild(ci);row.appendChild(cb);card.appendChild(row);card.appendChild(msg);
+ var x=el("button","margin-top:6px;padding:8px 12px;border-radius:10px;border:1px solid #243049;background:transparent;color:#94a3b8;cursor:pointer","Close");x.onclick=close;card.appendChild(x);}
 function upsell(reason){
  close();
  var why={mission:"Missions 4 and up need Plus or a school plan.",lesson:"This lesson needs Plus or a school plan.",step:"This coding step needs Plus or a school plan.",mila:"You have used your free Mila helps for today."}[reason]||"";
  box=el("div","position:fixed;inset:0;background:rgba(2,6,23,.78);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px");
  var card=el("div","background:#0f172a;border:1px solid #243049;border-radius:14px;max-width:440px;width:100%;padding:16px;color:#e5e7eb;margin:auto");
  box.appendChild(card);box.onclick=function(e){if(e.target===box)close();};
+ if(ANDROID){androidCard(card,reason);document.body.appendChild(box);return;}
  var h=el("h2","margin:0 0 4px","⭐ Unlock with Plus");card.appendChild(h);
  if(why)card.appendChild(el("p","margin:0 0 8px;color:#fbbf24;font-weight:600",why));
  var p1=el("p","margin:0 0 8px;color:#94a3b8;font-size:14px","Free for everyone: the first 3 missions, the Free Lab, the first lesson and coding step of each Academy group, and 3 Mila helps a day.");card.appendChild(p1);
@@ -82,7 +100,7 @@ function upsell(reason){
  var x=el("button","margin-top:6px;padding:8px 12px;border-radius:10px;border:1px solid #243049;background:transparent;color:#94a3b8;cursor:pointer","Not now");x.onclick=function(){if(polling)clearTimeout(polling);close();};card.appendChild(x);
  document.body.appendChild(box);}
 load();
-window.MM_access={paid:paid,state:function(){return st;},refresh:refresh,lockedLevel:lockedLevel,lockedLesson:lockedLesson,lockedStep:lockedStep,upsell:upsell,onChange:onChange,setCode:setCode,code:function(){return st.code;}};
+window.MM_access={android:ANDROID,lockLabel:function(){return ANDROID?"🔒 Locked":"🔒 Unlock with Plus";},clean:function(m){return ANDROID&&/plus|plan|pay|m-pesa|kes|ksh/i.test(m||"")?"You have used your free Mila helps for today. Come back tomorrow.":m;},paid:paid,state:function(){return st;},refresh:refresh,lockedLevel:lockedLevel,lockedLesson:lockedLesson,lockedStep:lockedStep,upsell:upsell,onChange:onChange,setCode:setCode,code:function(){return st.code;}};
 setTimeout(refresh,800);
-if(/#admin\b/.test(location.hash))setTimeout(function(){upsell("");var l=box&&[].filter.call(box.querySelectorAll("a"),function(x){return x.textContent==="Admin";})[0];if(l)l.click();},1200);
+if(!ANDROID&&/#admin\b/.test(location.hash))setTimeout(function(){upsell("");var l=box&&[].filter.call(box.querySelectorAll("a"),function(x){return x.textContent==="Admin";})[0];if(l)l.click();},1200);
 })();

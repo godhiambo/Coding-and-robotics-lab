@@ -261,14 +261,14 @@ renderClub();
      if(!r.errors.length&&r.prog.length){show(py,exp,r);return done();}
      if(tries++<1){say("Mila is polishing the program…","ok");return go({req:req,err:r.errors.length?errText(r):"The program had no commands.",prev:py});}
      window.MM_py.setCode(py);$("vibeRes").style.display="none";say("Mila's program still has a problem: "+(r.errors[0]?"line "+r.errors[0].line+": "+r.errors[0].msg:"empty")+". Try rewording your idea. Her draft is in the Python editor.","err");done();
-    }).catch(function(e){var c=e&&e.code;if(c==="not_granted")return localFallback("permission was not given");if(c==="rate_limited"){if(e.upgrade&&window.MM_access)MM_access.upsell("mila");say((e&&e.message)||"Mila needs a short rest. Try again in a minute.","err");return done();}if(c==="blocked"){$("vibeRes").style.display="none";say((e&&e.message)||"Mila is switched off here.","err");return done();}localFallback((e&&e.message)||"AI error");});}
+    }).catch(function(e){var c=e&&e.code;if(c==="not_granted")return localFallback("permission was not given");if(c==="rate_limited"){if(e.upgrade&&window.MM_access)MM_access.upsell("mila");say(MM_access.clean((e&&e.message)||"Mila needs a short rest. Try again in a minute."),"err");return done();}if(c==="blocked"){$("vibeRes").style.display="none";say((e&&e.message)||"Mila is switched off here.","err");return done();}localFallback((e&&e.message)||"AI error");});}
    var sol=(window.MILA_SOL||{})[lv().id];
    if(sol&&SOLVE.test(req)){var sr=PyX.compile(sol);
     if(!sr.errors.length&&sr.prog.length){
      sample.json(solvePrompt(sol,req),{modelTier:"default",cache:false}).then(function(v){
       show(sol,String((v&&v.explain)||solveNote()),sr);done();
      }).catch(function(e){var c=e&&e.code;
-      if(c==="rate_limited"||c==="blocked"){if(e&&e.upgrade&&window.MM_access)MM_access.upsell("mila");$("vibeRes").style.display="none";say((e&&e.message)||"Mila needs a short rest. Try again in a minute.","err");return done();}
+      if(c==="rate_limited"||c==="blocked"){if(e&&e.upgrade&&window.MM_access)MM_access.upsell("mila");$("vibeRes").style.display="none";say(MM_access.clean((e&&e.message)||"Mila needs a short rest. Try again in a minute."),"err");return done();}
       show(sol,solveNote(),sr);done();});
      return;}}
    go({req:req});
