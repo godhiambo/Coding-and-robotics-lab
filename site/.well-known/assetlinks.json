@@ -1,0 +1,11 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "ke.co.milestoneminds.robotics.twa",
+    "sha256_cert_fingerprints": [
+      "47:0E:53:1C:6F:EB:A0:2B:3E:CF:ED:1B:00:DD:E6:FF:88:96:F2:0C:DC:D0:4A:A2:0E:A6:32:A2:5F:22:E0:9A",
+      "3C:99:19:41:B9:2F:CF:4A:8D:CE:23:D6:2C:CD:37:8B:10:33:1F:57:5C:35:90:E3:63:9E:9B:F9:85:9D:09:2E"
+    ]
+  }
+}]
