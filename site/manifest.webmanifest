@@ -1,7 +1,7 @@
 {
  "name": "Milestone Minds Robotics Lab",
  "short_name": "Robotics Lab",
- "start_url": ".",
+ "start_url": "/?source=pwa",
  "display": "standalone",
  "background_color": "#ffffff",
  "theme_color": "#0b1322",
@@ -26,5 +26,61 @@
   }
  ],
  "orientation": "any",
- "description": "Build, program and simulate robots without hardware."
+ "description": "Build, program and simulate robots without hardware: blocks, Python, 50+ missions, an Academy and Mila, your robotics mentor.",
+ "id": "/",
+ "scope": "/",
+ "lang": "en",
+ "dir": "ltr",
+ "display_override": [
+  "standalone",
+  "minimal-ui"
+ ],
+ "categories": [
+  "education",
+  "kids",
+  "games"
+ ],
+ "shortcuts": [
+  {
+   "name": "Missions",
+   "short_name": "Missions",
+   "url": "/?source=shortcut",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "shots/wide-1.jpg",
+   "sizes": "1280x720",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Build and code robots in a 3D world"
+  },
+  {
+   "src": "shots/wide-2.jpg",
+   "sizes": "1280x720",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Run your program and complete missions"
+  },
+  {
+   "src": "shots/narrow-1.jpg",
+   "sizes": "540x960",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Works on any phone"
+  },
+  {
+   "src": "shots/narrow-2.jpg",
+   "sizes": "540x960",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Drag blocks and press Run"
+  }
+ ]
 }

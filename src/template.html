@@ -630,6 +630,8 @@ __HYDRO__
 __LABS2__
 __COMP__
 </script>
+<div id="offPill" style="display:none;position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:9999;background:#1e293b;color:#fde68a;border:1px solid #facc15;border-radius:999px;padding:6px 14px;font:600 13px system-ui;box-shadow:0 4px 14px #0008">Offline mode. Missions, blocks, Python and the Academy still work.</div>
+<script>(function(){var p=document.getElementById("offPill");function u(){p.style.display=navigator.onLine?"none":"block";}window.addEventListener("online",u);window.addEventListener("offline",u);u();})();</script>
 <script>try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}</script>
 </body>
 </html>
