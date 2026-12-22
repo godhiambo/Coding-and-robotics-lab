@@ -1,7 +1,7 @@
 // Milestone Minds Robotics Lab: offline-first cache.
 // Pages: network first (3 s limit), then the cached copy. Static files: cache first, refreshed in the background.
 // /api/ calls are never cached.
-var V="mm-robotics-v102";
+var V="mm-robotics-v103";
 var CORE=["./","index.html","three.min.js","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","logo.webp","plans.html","esp32/mmcr_robot.ino","esp32/mmcr_wifi.ino"];
 var QR="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
 self.addEventListener("install",function(e){e.waitUntil(caches.open(V).then(function(c){
